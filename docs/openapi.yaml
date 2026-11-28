@@ -1,0 +1,213 @@
+openapi: 3.0.3
+info:
+  title: Dapurku Smart Kitchen Display System (KDS) API
+  version: 1.0.0
+  description: >
+    REST API untuk Smart Kitchen Display System Dapurku dengan Adaptive Multi-Screen
+    Architecture (Tablet Control & TV Kiosk Read-Only), Kitchen Bottleneck & Prep-Time
+    Analytics, Food Waste & Expiry Loss Report, dan Smart Auto-Replenishment & Purchasing Alert.
+servers:
+  - url: http://localhost:4000
+paths:
+  /api/health:
+    get:
+      summary: Cek status server & koneksi database XAMPP MySQL
+      responses:
+        '200':
+          description: Server dan database sehat
+  /api/auth/login:
+    post:
+      summary: Login pengguna RBAC (KOKI, HEAD_CHEF, PURCHASING, OWNER_FINANCE, ADMIN)
+      responses:
+        '200':
+          description: Berhasil login dan mengembalikan Bearer token
+  /api/integrations/orders:
+    post:
+      summary: Menerima pesanan baru dari sistem reservasi rekan (X-API-Key & Idempotency-Key)
+      responses:
+        '201':
+          description: Pesanan diterima dan masuk antrean prioritas
+        '200':
+          description: Pesanan duplikat terdeteksi via idempotency
+  /api/integrations/orders/{external_order_id}/cancel:
+    post:
+      summary: Membatalkan pesanan berdasarkan external_order_id
+      parameters:
+        - in: path
+          name: external_order_id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Pesanan dibatalkan
+  /api/orders:
+    get:
+      summary: Daftar pesanan aktif (mendukung ?station=GRILL dan token read-only TV Kiosk)
+      responses:
+        '200':
+          description: Daftar pesanan terurut berdasarkan skor prioritas scheduler
+    post:
+      summary: Membuat pesanan manual / walk-in dari Tablet Control
+      responses:
+        '201':
+          description: Pesanan dibuat
+  /api/orders/{id}/status:
+    patch:
+      summary: Ubah status pesanan (QUEUE -> COOKING -> READY -> COMPLETED / CANCELLED)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Status diperbarui & durasi masak per stasiun direkam saat READY
+  /api/orders/{id}/pause:
+    post:
+      summary: Menjeda pesanan sementara
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Pesanan dijeda
+  /api/orders/{id}/resume:
+    post:
+      summary: Melanjutkan pesanan yang dijeda
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Pesanan dilanjutkan
+  /api/menus:
+    get:
+      summary: Daftar menu beserta durasi masak dan stasiun dapur
+      responses:
+        '200':
+          description: Daftar menu
+    post:
+      summary: Tambah menu baru
+      responses:
+        '201':
+          description: Menu dibuat
+  /api/menus/{id}:
+    patch:
+      summary: Perbarui durasi/buffer/stasiun menu (otomatis hitung ulang jadwal aktif)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Menu diperbarui
+  /api/stations:
+    get:
+      summary: Daftar stasiun dapur (GRILL, WOK, FRYER, BAR)
+      responses:
+        '200':
+          description: Daftar stasiun
+  /api/waste-logs:
+    get:
+      summary: Riwayat catatan pemborosan bahan baku
+      responses:
+        '200':
+          description: Daftar log pemborosan
+    post:
+      summary: Catat bahan terbuang (SPOILED/EXPIRED/COOKING_FAILED), kurangi stok & hitung kerugian
+      responses:
+        '201':
+          description: Pemborosan tercatat
+  /api/reports/food-waste:
+    get:
+      summary: Laporan Food Waste & Expiry Loss untuk Owner & Finance
+      responses:
+        '200':
+          description: Ringkasan kerugian, rincian penyebab, top drivers, dan saran pembelian
+  /api/ingredients:
+    get:
+      summary: Daftar bahan baku beserta status reorder point dan kedaluwarsa
+      responses:
+        '200':
+          description: Daftar bahan baku
+  /api/ingredients/{id}/stock:
+    patch:
+      summary: Ubah stok bahan (memicu auto PO & alert khusus staf purchasing bila <= ROP)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Stok diperbarui
+  /api/purchase-orders:
+    get:
+      summary: Daftar draf Purchase Order otomatis untuk staf purchasing
+      responses:
+        '200':
+          description: Daftar draf PO
+  /api/purchase-orders/{id}/status:
+    patch:
+      summary: Ubah status draf PO (RECEIVED otomatis menambah stok gudang)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Status PO diperbarui
+  /api/purchase-orders/{id}/notify-purchasing:
+    post:
+      summary: Kirim ulang notifikasi draf PO khusus ke staf purchasing
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Notifikasi dikirim ke staf purchasing
+  /api/purchasing-notifications:
+    get:
+      summary: Log notifikasi stok kritis internal khusus staf purchasing
+      responses:
+        '200':
+          description: Daftar notifikasi purchasing
+  /api/analytics/prep-time:
+    get:
+      summary: Rata-rata kecepatan masak per stasiun dan per jam operasional
+      responses:
+        '200':
+          description: Data analitik kecepatan masak
+  /api/analytics/bottlenecks:
+    get:
+      summary: Daftar jam sibuk & stasiun yang mengalami bottleneck beserta rekomendasi personel
+      responses:
+        '200':
+          description: Daftar bottleneck aktif
+  /api/settings:
+    get:
+      summary: Konfigurasi dapur
+      responses:
+        '200':
+          description: Pengaturan dapur
+    patch:
+      summary: Ubah konfigurasi dapur
+      responses:
+        '200':
+          description: Pengaturan diperbarui
