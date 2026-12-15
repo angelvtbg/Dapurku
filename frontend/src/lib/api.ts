@@ -196,6 +196,14 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
+  deleteMenu: (id: string) =>
+    apiFetch<{ message: string; menu: { id: string; name: string; deleted: boolean } }>(
+      `/api/menus/${id}`,
+      {
+        method: 'DELETE',
+      }
+    ),
+
   updateMenuIngredients: (
     menuId: string,
     ingredients: {

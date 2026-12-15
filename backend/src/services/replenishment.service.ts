@@ -3,7 +3,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { executeSql, queryRows, toMysqlDate, toMysqlDateTime } from '../config/db';
 import { OrderDTO, POStatus, StockMovementType } from '../types';
 import { convertUnitQuantity } from '../utils/units';
-import { notifyPurchasingStaff } from './notification.service';
+import { notifyPurchasingStaff, resolveNotificationsForIngredient } from './notification.service';
 import { realtimeService } from './realtime.service';
 
 export function shouldTriggerReorder(currentStock: number, reorderPoint: number): boolean {
@@ -103,6 +103,7 @@ export async function listIngredients() {
       `SELECT mi.ingredient_id, m.id AS menu_id, m.name AS menu_name, mi.quantity_per_portion, mi.unit
        FROM menu_ingredients mi
        JOIN menus m ON m.id = mi.menu_id
+       WHERE m.deleted_at IS NULL
        ORDER BY m.name ASC`
     ),
   ]);
@@ -353,7 +354,6 @@ export async function deductStockForCompletedOrder(order: OrderDTO) {
     for (const mi of ingredients) {
       const ingId = String(mi.ingredient_id);
       if (excludedSet.has(ingId)) {
-        // Guest explicitly unchecked/excluded this ingredient (e.g. "Tanpa Bakso Sapi") -> skip deduction
         continue;
       }
 
@@ -501,7 +501,14 @@ export async function updateIngredientStock(
     });
   }
 
-  const autoPo = await checkAndTriggerAutoReplenishment(ingredientId);
+  let autoPo = null;
+  if (shouldTriggerReorder(nextStock, nextRop)) {
+    autoPo = await checkAndTriggerAutoReplenishment(ingredientId);
+  } else {
+    // Stock is back above ROP -> automatically clear unread purchasing alerts for this ingredient
+    await resolveNotificationsForIngredient(ingredientId);
+  }
+
   realtimeService.broadcast('stock.updated', { ingredient_id: ingredientId });
   const all = await listIngredients();
   return {
@@ -583,6 +590,7 @@ export async function updatePurchaseOrderStatus(poId: string, status: POStatus) 
           reference_id: poId,
           notes: `Barang diterima dari ${existing.po_number}`,
         });
+        await resolveNotificationsForIngredient(item.ingredient_id);
       }
     }
     realtimeService.broadcast('stock.updated', { reason: 'PO_RECEIVED', po_id: poId });

@@ -17,6 +17,21 @@ async function runMigration() {
 
   try {
     await conn.query(sql);
+
+    // Pastikan kolom deleted_at tersedia jika tabel menus sudah terlanjur dibuat sebelumnya
+    const [cols] = await conn.query<mysql.RowDataPacket[]>(
+      `SELECT COLUMN_NAME
+       FROM INFORMATION_SCHEMA.COLUMNS
+       WHERE TABLE_SCHEMA = ? AND TABLE_NAME = 'menus' AND COLUMN_NAME = 'deleted_at'`,
+      [env.db.database]
+    );
+
+    if (cols.length === 0) {
+      await conn.query(
+        `ALTER TABLE dapurku.menus ADD COLUMN deleted_at DATETIME NULL AFTER active`
+      );
+    }
+
     console.log('[migrate] Schema database dapurku berhasil diterapkan di XAMPP MySQL.');
   } finally {
     await conn.end();

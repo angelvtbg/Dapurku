@@ -3,12 +3,16 @@
 import {
   AlertTriangle,
   ChefHat,
+  Pencil,
   Plus,
   Save,
+  Search,
   Trash2,
   UtensilsCrossed,
+  X,
 } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { api } from '@/lib/api';
 import { Ingredient, KitchenStation, MenuItem } from '@/types';
 
@@ -16,9 +20,25 @@ const RECIPE_UNITS = ['gram', 'kg', 'ml', 'liter', 'pcs'];
 
 interface RecipeDraftRow {
   ingredient_id: string;
-  quantity_per_portion: number;
+  quantity_per_portion: string;
   unit: string;
   is_removable: boolean;
+}
+
+function createEmptyRecipeRow(): RecipeDraftRow {
+  return {
+    ingredient_id: '',
+    quantity_per_portion: '',
+    unit: '',
+    is_removable: true,
+  };
+}
+
+function resolveDefaultUnit(ingredient: Ingredient | undefined): string {
+  if (!ingredient) return '';
+  if (ingredient.unit === 'kg') return 'gram';
+  if (ingredient.unit === 'liter') return 'ml';
+  return ingredient.unit;
 }
 
 export default function MenusPage() {
@@ -33,6 +53,22 @@ export default function MenusPage() {
   const [newStationId, setNewStationId] = useState('');
   const [newDuration, setNewDuration] = useState(10);
   const [newBuffer, setNewBuffer] = useState(2);
+  const [newRecipeRows, setNewRecipeRows] = useState<RecipeDraftRow[]>([]);
+
+  // Menu search
+  const [searchQuery, setSearchQuery] = useState('');
+
+  // Edit Menu Modal
+  const [editingMenu, setEditingMenu] = useState<MenuItem | null>(null);
+  const [editName, setEditName] = useState('');
+  const [editStationId, setEditStationId] = useState('');
+  const [editDuration, setEditDuration] = useState(10);
+  const [editBuffer, setEditBuffer] = useState(2);
+  const [editActive, setEditActive] = useState(true);
+  const [savingEditMenu, setSavingEditMenu] = useState(false);
+
+  // Delete Menu Confirm Dialog
+  const [deletingMenu, setDeletingMenu] = useState<MenuItem | null>(null);
 
   // Recipe Modal
   const [editingRecipeMenu, setEditingRecipeMenu] = useState<MenuItem | null>(null);
@@ -82,20 +118,142 @@ export default function MenusPage() {
     }
   }
 
+  function openEditMenuModal(menu: MenuItem) {
+    setEditingMenu(menu);
+    setEditName(menu.name);
+    setEditStationId(menu.station_id);
+    setEditDuration(menu.standard_duration_minutes);
+    setEditBuffer(menu.prep_buffer_minutes);
+    setEditActive(menu.active);
+  }
+
+  async function handleSaveEditMenuModal(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editingMenu || !editName.trim() || !editStationId) return;
+
+    setSavingEditMenu(true);
+    try {
+      await api.updateMenu(editingMenu.id, {
+        name: editName.trim(),
+        station_id: editStationId,
+        standard_duration_minutes: Math.max(1, editDuration),
+        prep_buffer_minutes: Math.max(0, editBuffer),
+        active: editActive,
+      });
+      await load();
+      notify(`Menu "${editName.trim()}" berhasil diperbarui.`);
+      setEditingMenu(null);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Gagal memperbarui menu');
+    } finally {
+      setSavingEditMenu(false);
+    }
+  }
+
+  async function handleConfirmDeleteMenu() {
+    if (!deletingMenu) return;
+    const target = deletingMenu;
+    try {
+      await api.deleteMenu(target.id);
+      await load();
+      notify(`Menu "${target.name}" berhasil dihapus. Riwayat masak tetap tersimpan.`);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Gagal menghapus menu');
+    } finally {
+      setDeletingMenu(null);
+    }
+  }
+
+  function addNewRecipeRow() {
+    setNewRecipeRows((prev) => [...prev, createEmptyRecipeRow()]);
+  }
+
+  function handleSelectNewIngredient(idx: number, ingredientId: string) {
+    const selected = ingredients.find((ing) => ing.id === ingredientId);
+    const autoUnit = resolveDefaultUnit(selected);
+    setNewRecipeRows((prev) =>
+      prev.map((r, i) =>
+        i === idx
+          ? {
+              ...r,
+              ingredient_id: ingredientId,
+              unit: ingredientId ? r.unit || autoUnit : '',
+              quantity_per_portion: ingredientId ? r.quantity_per_portion : '',
+            }
+          : r
+      )
+    );
+  }
+
+  const filteredMenus = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return menus;
+    const score = (m: MenuItem) => {
+      const name = m.name.toLowerCase();
+      if (name === q) return 100;
+      if (name.startsWith(q)) return 90;
+      if (name.split(/\s+/).some((w) => w.startsWith(q))) return 80;
+      if (name.includes(q)) return 70;
+      if (m.code.toLowerCase().includes(q) || m.station_code.toLowerCase().includes(q)) return 50;
+      if (m.ingredients.some((i) => i.ingredient_name.toLowerCase().includes(q))) return 30;
+      return 0;
+    };
+    return menus
+      .map((m) => ({ m, s: score(m) }))
+      .filter((x) => x.s > 0)
+      .sort((a, b) => b.s - a.s)
+      .map((x) => x.m);
+  }, [menus, searchQuery]);
+
   async function handleCreateMenu(e: React.FormEvent) {
     e.preventDefault();
     if (!newName.trim() || !newStationId) return;
+
+    // Validasi baris bahan jika pengguna menambahkan baris bahan
+    for (let i = 0; i < newRecipeRows.length; i += 1) {
+      const row = newRecipeRows[i];
+      if (!row.ingredient_id) {
+        notify(`Baris bahan ke-${i + 1} belum memilih bahan makanan.`);
+        return;
+      }
+      const qty = Number(row.quantity_per_portion);
+      if (!row.quantity_per_portion || Number.isNaN(qty) || qty <= 0) {
+        notify(`Kuantitas bahan pada baris ke-${i + 1} harus diisi lebih dari 0.`);
+        return;
+      }
+      if (!row.unit) {
+        notify(`Satuan bahan pada baris ke-${i + 1} belum dipilih.`);
+        return;
+      }
+    }
+
+    const seen = new Set<string>();
+    const cleanIngredients = newRecipeRows
+      .filter((r) => {
+        if (seen.has(r.ingredient_id)) return false;
+        seen.add(r.ingredient_id);
+        return true;
+      })
+      .map((r) => ({
+        ingredient_id: r.ingredient_id,
+        quantity_per_portion: Number(r.quantity_per_portion),
+        unit: r.unit,
+        is_removable: r.is_removable,
+      }));
+
     try {
       const res = await api.createMenu({
         name: newName.trim(),
         station_id: newStationId,
         standard_duration_minutes: newDuration,
         prep_buffer_minutes: newBuffer,
+        ingredients: cleanIngredients,
       });
       setNewName('');
+      setNewRecipeRows([]);
       await load();
       notify(
-        `Menu "${res.menu.name}" ditambahkan. Klik "Atur Bahan & Satuan" untuk melengkapi resep bahannya.`
+        `Menu "${res.menu.name}" ditambahkan beserta ${cleanIngredients.length} bahan resep.`
       );
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Gagal menambah menu');
@@ -107,7 +265,7 @@ export default function MenusPage() {
     setRecipeRows(
       menu.ingredients.map((mi) => ({
         ingredient_id: mi.ingredient_id,
-        quantity_per_portion: mi.quantity_per_portion,
+        quantity_per_portion: String(mi.quantity_per_portion),
         unit: mi.unit,
         is_removable: mi.is_removable,
       }))
@@ -115,31 +273,60 @@ export default function MenusPage() {
   }
 
   function addRecipeRow() {
-    const usedIds = new Set(recipeRows.map((r) => r.ingredient_id));
-    const candidate = ingredients.find((i) => !usedIds.has(i.id)) || ingredients[0];
-    if (!candidate) return;
-    const defaultUnit =
-      candidate.unit === 'kg' ? 'gram' : candidate.unit === 'liter' ? 'ml' : candidate.unit;
-    setRecipeRows((prev) => [
-      ...prev,
-      {
-        ingredient_id: candidate.id,
-        quantity_per_portion: defaultUnit === 'pcs' ? 1 : 50,
-        unit: defaultUnit,
-        is_removable: true,
-      },
-    ]);
+    setRecipeRows((prev) => [...prev, createEmptyRecipeRow()]);
+  }
+
+  function handleSelectModalIngredient(idx: number, ingredientId: string) {
+    const selected = ingredients.find((ing) => ing.id === ingredientId);
+    const autoUnit = resolveDefaultUnit(selected);
+    setRecipeRows((prev) =>
+      prev.map((r, i) =>
+        i === idx
+          ? {
+              ...r,
+              ingredient_id: ingredientId,
+              unit: ingredientId ? r.unit || autoUnit : '',
+              quantity_per_portion: ingredientId ? r.quantity_per_portion : '',
+            }
+          : r
+      )
+    );
   }
 
   async function saveRecipe() {
     if (!editingRecipeMenu) return;
+
+    for (let i = 0; i < recipeRows.length; i += 1) {
+      const row = recipeRows[i];
+      if (!row.ingredient_id) {
+        notify(`Baris bahan ke-${i + 1} belum memilih bahan makanan.`);
+        return;
+      }
+      const qty = Number(row.quantity_per_portion);
+      if (!row.quantity_per_portion || Number.isNaN(qty) || qty <= 0) {
+        notify(`Kuantitas bahan pada baris ke-${i + 1} harus diisi lebih dari 0.`);
+        return;
+      }
+      if (!row.unit) {
+        notify(`Satuan bahan pada baris ke-${i + 1} belum dipilih.`);
+        return;
+      }
+    }
+
     // Deduplicate by ingredient_id
     const seen = new Set<string>();
-    const cleanRows = recipeRows.filter((r) => {
-      if (!r.ingredient_id || r.quantity_per_portion <= 0 || seen.has(r.ingredient_id)) return false;
-      seen.add(r.ingredient_id);
-      return true;
-    });
+    const cleanRows = recipeRows
+      .filter((r) => {
+        if (seen.has(r.ingredient_id)) return false;
+        seen.add(r.ingredient_id);
+        return true;
+      })
+      .map((r) => ({
+        ingredient_id: r.ingredient_id,
+        quantity_per_portion: Number(r.quantity_per_portion),
+        unit: r.unit,
+        is_removable: r.is_removable,
+      }));
 
     setSavingRecipe(true);
     try {
@@ -161,11 +348,11 @@ export default function MenusPage() {
       <div>
         <h1 className="text-2xl font-black text-brand-ink flex items-center gap-2">
           <UtensilsCrossed className="h-6 w-6 text-brand-dark" />
-          Menu, Daftar Bahan &amp; Satuan Pengukuran
+          Menu, Daftar Bahan & Satuan Pengukuran
         </h1>
         <p className="text-sm text-brand-muted">
-          Setiap menu terhubung langsung dengan daftar bahan baku &amp; satuannya. Saat pesanan
-          selesai, stok bahan otomatis berkurang (dan bahan yang dicentang &ldquo;Tanpa ...&rdquo;
+          Setiap menu terhubung langsung dengan daftar bahan baku & satuannya. Saat pesanan
+          selesai, stok bahan otomatis berkurang (dan bahan yang dicentang “Tanpa ...”
           otomatis dilewati).
         </p>
       </div>
@@ -238,15 +425,137 @@ export default function MenusPage() {
               className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-brand px-4 text-sm font-extrabold text-brand-ink hover:bg-brand-dark hover:text-white"
             >
               <Plus className="h-4 w-4" />
-              Tambah
+              Simpan Menu
             </button>
           </div>
         </div>
+
+        {/* Daftar bahan langsung diinput saat menambah menu */}
+        <div className="mt-4 space-y-2.5 border-t border-brand-border pt-4">
+          <div className="flex items-center justify-between">
+            <h3 className="text-xs font-extrabold uppercase tracking-wide text-brand-muted">
+              Daftar Bahan per Porsi ({newRecipeRows.length} bahan)
+            </h3>
+            <button
+              type="button"
+              onClick={addNewRecipeRow}
+              className="inline-flex min-h-[36px] items-center gap-1 rounded-lg bg-brand/30 px-3 text-xs font-extrabold text-brand-ink hover:bg-brand"
+            >
+              <Plus className="h-3.5 w-3.5" /> Tambah Bahan
+            </button>
+          </div>
+
+          {newRecipeRows.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-brand-border p-3 text-xs text-brand-muted">
+              Belum ada bahan. Klik “Tambah Bahan” untuk mengisi bahan makanan &
+              kuantitas resep menu baru ini.
+            </p>
+          ) : (
+            <div className="space-y-2">
+              <div className="grid grid-cols-12 gap-2 px-2.5 text-[11px] font-bold text-brand-muted">
+                <span className="col-span-6">Bahan Makanan</span>
+                <span className="col-span-3 text-center">Kuantitas</span>
+                <span className="col-span-2">Satuan</span>
+                <span className="col-span-1 text-center">Aksi</span>
+              </div>
+              {newRecipeRows.map((row, idx) => {
+                const isIngredientChosen = Boolean(row.ingredient_id);
+                return (
+                  <div
+                    key={idx}
+                    className="grid grid-cols-12 gap-2 items-center rounded-xl border border-brand-border bg-brand-bg/60 p-2.5"
+                  >
+                    <select
+                      value={row.ingredient_id}
+                      onChange={(e) => handleSelectNewIngredient(idx, e.target.value)}
+                      className="col-span-6 min-h-[40px] rounded-lg border border-brand-border bg-white px-2 text-xs font-bold"
+                    >
+                      <option value="">-- Pilih bahan makanan --</option>
+                      {ingredients.map((ing) => (
+                        <option key={ing.id} value={ing.id}>
+                          {ing.name} (stok: {ing.current_stock} {ing.unit})
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      type="number"
+                      step="any"
+                      min="0.01"
+                      disabled={!isIngredientChosen}
+                      value={row.quantity_per_portion}
+                      placeholder={isIngredientChosen ? 'Jumlah' : '-'}
+                      onChange={(e) =>
+                        setNewRecipeRows((prev) =>
+                          prev.map((r, i) =>
+                            i === idx ? { ...r, quantity_per_portion: e.target.value } : r
+                          )
+                        )
+                      }
+                      className="col-span-3 min-h-[40px] rounded-lg border border-brand-border bg-white px-2 text-center text-xs font-black disabled:bg-slate-100 disabled:text-slate-400"
+                    />
+                    <select
+                      disabled={!isIngredientChosen}
+                      value={row.unit}
+                      onChange={(e) =>
+                        setNewRecipeRows((prev) =>
+                          prev.map((r, i) => (i === idx ? { ...r, unit: e.target.value } : r))
+                        )
+                      }
+                      className="col-span-2 min-h-[40px] rounded-lg border border-brand-border bg-white px-2 text-xs font-bold disabled:bg-slate-100 disabled:text-slate-400"
+                    >
+                      <option value="">Satuan</option>
+                      {RECIPE_UNITS.map((u) => (
+                        <option key={u} value={u}>
+                          {u}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() => setNewRecipeRows((prev) => prev.filter((_, i) => i !== idx))}
+                      className="col-span-1 flex h-9 items-center justify-center rounded-lg text-red-600 hover:bg-red-50"
+                      title="Hapus baris bahan"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </form>
+
+      {/* Pencarian Menu */}
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-brand-muted" />
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="Cari menu (nama, kode, stasiun, atau bahan)..."
+          className="w-full min-h-[46px] rounded-xl border border-brand-border bg-white pl-10 pr-9 text-sm font-semibold text-brand-ink focus:border-brand-dark focus:outline-none"
+        />
+        {searchQuery && (
+          <button
+            type="button"
+            onClick={() => setSearchQuery('')}
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-brand-muted hover:text-brand-ink"
+            aria-label="Hapus pencarian"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        )}
+      </div>
+      {searchQuery && filteredMenus.length === 0 && (
+        <p className="text-center text-sm font-semibold text-brand-muted">
+          Menu “{searchQuery}” tidak ditemukan.
+        </p>
+      )}
 
       {/* Menu Cards with Synced Ingredients & Units */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        {menus.map((m) => (
+        {filteredMenus.map((m) => (
           <article
             key={m.id}
             className="rounded-2xl border border-brand-border bg-white p-5 shadow-sm space-y-4"
@@ -279,6 +588,24 @@ export default function MenusPage() {
                     Stok ~{m.estimated_portions_available} porsi
                   </span>
                 )}
+                <button
+                  type="button"
+                  onClick={() => openEditMenuModal(m)}
+                  className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-brand-border bg-white px-2.5 py-1 text-xs font-extrabold text-brand-ink hover:bg-brand-bg"
+                  title="Edit detail menu"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDeletingMenu(m)}
+                  className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-extrabold text-red-700 hover:bg-red-100"
+                  title="Hapus menu"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Hapus
+                </button>
               </div>
             </div>
 
@@ -365,13 +692,13 @@ export default function MenusPage() {
                   className="inline-flex items-center gap-1 rounded-lg bg-brand/30 px-2.5 py-1 text-xs font-extrabold text-brand-ink hover:bg-brand"
                 >
                   <ChefHat className="h-3.5 w-3.5" />
-                  Atur Bahan &amp; Satuan
+                  Atur Bahan & Satuan
                 </button>
               </div>
 
               {m.ingredients.length === 0 ? (
                 <p className="rounded-xl border border-dashed border-brand-border p-3 text-xs text-brand-muted">
-                  Belum ada bahan terdaftar. Klik &ldquo;Atur Bahan &amp; Satuan&rdquo; untuk
+                  Belum ada bahan terdaftar. Klik “Atur Bahan & Satuan” untuk
                   menambahkan.
                 </p>
               ) : (
@@ -399,6 +726,126 @@ export default function MenusPage() {
         ))}
       </div>
 
+      {/* Modal Edit Menu */}
+      {editingMenu && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <form
+            onSubmit={handleSaveEditMenuModal}
+            className="w-full max-w-lg rounded-2xl border border-brand-border bg-white p-6 shadow-2xl space-y-4"
+          >
+            <div>
+              <h3 className="text-lg font-black text-brand-ink">Edit Menu — {editingMenu.name}</h3>
+              <p className="text-xs text-brand-muted mt-0.5">
+                Kode menu: <code>{editingMenu.code}</code>
+              </p>
+            </div>
+
+            <div className="space-y-3">
+              <div>
+                <label className="block text-xs font-bold text-brand-muted mb-1">Nama Menu</label>
+                <input
+                  type="text"
+                  required
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                  className="w-full min-h-[44px] rounded-xl border border-brand-border px-3 text-sm font-semibold"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-brand-muted mb-1">
+                  Stasiun Dapur
+                </label>
+                <select
+                  value={editStationId}
+                  onChange={(e) => setEditStationId(e.target.value)}
+                  className="w-full min-h-[44px] rounded-xl border border-brand-border bg-white px-3 text-sm font-semibold"
+                >
+                  {stations.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      [{s.code}] {s.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-brand-muted mb-1">
+                    Durasi Masak (menit)
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={180}
+                    required
+                    value={editDuration}
+                    onChange={(e) => setEditDuration(Number(e.target.value))}
+                    className="w-full min-h-[44px] rounded-xl border border-brand-border px-3 text-sm font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-brand-muted mb-1">
+                    Buffer Persiapan (menit)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={60}
+                    required
+                    value={editBuffer}
+                    onChange={(e) => setEditBuffer(Number(e.target.value))}
+                    className="w-full min-h-[44px] rounded-xl border border-brand-border px-3 text-sm font-bold"
+                  />
+                </div>
+              </div>
+
+              <label className="flex items-center gap-2.5 rounded-xl border border-brand-border bg-brand-bg/60 p-3 text-xs font-bold text-brand-ink cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={editActive}
+                  onChange={(e) => setEditActive(e.target.checked)}
+                  className="h-4 w-4 rounded border-brand-border"
+                />
+                Menu aktif (tersedia untuk pemesanan baru)
+              </label>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setEditingMenu(null)}
+                className="min-h-[44px] rounded-xl border border-brand-border px-4 text-sm font-bold text-brand-muted"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                disabled={savingEditMenu}
+                className="min-h-[44px] rounded-xl bg-brand-ink px-5 text-sm font-extrabold text-brand hover:opacity-90 disabled:opacity-50"
+              >
+                {savingEditMenu ? 'Menyimpan...' : 'Simpan Perubahan'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Pop-up Konfirmasi Hapus Menu */}
+      <ConfirmDialog
+        open={Boolean(deletingMenu)}
+        title="Hapus Menu?"
+        message={
+          deletingMenu
+            ? `Menu "${deletingMenu.name}" akan dihapus dari daftar menu aktif dan pemesanan baru. Seluruh riwayat masak sebelumnya untuk menu ini akan tetap tersimpan.`
+            : ''
+        }
+        confirmLabel="Ya, Hapus Menu"
+        danger
+        onClose={() => setDeletingMenu(null)}
+        onConfirm={handleConfirmDeleteMenu}
+      />
+
       {/* Modal Editor Resep Bahan & Satuan Pengukuran */}
       {editingRecipeMenu && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
@@ -406,7 +853,7 @@ export default function MenusPage() {
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h3 className="text-lg font-black text-brand-ink">
-                  Atur Bahan &amp; Satuan — {editingRecipeMenu.name}
+                  Atur Bahan & Satuan — {editingRecipeMenu.name}
                 </h3>
                 <p className="text-xs text-brand-muted mt-0.5">
                   Tentukan daftar bahan resep per porsi beserta satuan pengukurannya (
@@ -426,75 +873,83 @@ export default function MenusPage() {
             <div className="mt-4 space-y-2.5">
               {recipeRows.length === 0 ? (
                 <p className="rounded-xl border border-dashed border-brand-border p-4 text-center text-xs text-brand-muted">
-                  Belum ada bahan. Klik &ldquo;Tambah Bahan&rdquo;.
+                  Belum ada bahan. Klik “Tambah Bahan”.
                 </p>
               ) : (
-                recipeRows.map((row, idx) => (
-                  <div
-                    key={idx}
-                    className="grid grid-cols-12 gap-2 items-center rounded-xl border border-brand-border bg-brand-bg/60 p-2.5"
-                  >
-                    <select
-                      value={row.ingredient_id}
-                      onChange={(e) =>
-                        setRecipeRows((prev) =>
-                          prev.map((r, i) =>
-                            i === idx ? { ...r, ingredient_id: e.target.value } : r
-                          )
-                        )
-                      }
-                      className="col-span-6 min-h-[40px] rounded-lg border border-brand-border bg-white px-2 text-xs font-bold"
-                    >
-                      {ingredients.map((ing) => (
-                        <option key={ing.id} value={ing.id}>
-                          {ing.name} (stok: {ing.current_stock} {ing.unit})
-                        </option>
-                      ))}
-                    </select>
-
-                    <input
-                      type="number"
-                      step="0.5"
-                      min="0.1"
-                      value={row.quantity_per_portion}
-                      onChange={(e) =>
-                        setRecipeRows((prev) =>
-                          prev.map((r, i) =>
-                            i === idx
-                              ? { ...r, quantity_per_portion: Math.max(0.1, Number(e.target.value)) }
-                              : r
-                          )
-                        )
-                      }
-                      className="col-span-3 min-h-[40px] rounded-lg border border-brand-border bg-white px-2 text-center text-xs font-black"
-                    />
-
-                    <select
-                      value={row.unit}
-                      onChange={(e) =>
-                        setRecipeRows((prev) =>
-                          prev.map((r, i) => (i === idx ? { ...r, unit: e.target.value } : r))
-                        )
-                      }
-                      className="col-span-2 min-h-[40px] rounded-lg border border-brand-border bg-white px-2 text-xs font-bold"
-                    >
-                      {RECIPE_UNITS.map((u) => (
-                        <option key={u} value={u}>
-                          {u}
-                        </option>
-                      ))}
-                    </select>
-
-                    <button
-                      type="button"
-                      onClick={() => setRecipeRows((prev) => prev.filter((_, i) => i !== idx))}
-                      className="col-span-1 flex items-center justify-center text-red-600 hover:bg-red-50 rounded-lg h-9"
-                      title="Hapus bahan dari resep"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+                <>
+                  <div className="grid grid-cols-12 gap-2 px-2.5 text-[11px] font-bold text-brand-muted">
+                    <span className="col-span-6">Bahan Makanan</span>
+                    <span className="col-span-3 text-center">Kuantitas</span>
+                    <span className="col-span-2">Satuan</span>
+                    <span className="col-span-1 text-center">Aksi</span>
                   </div>
-                ))
+                  {recipeRows.map((row, idx) => {
+                    const isIngredientChosen = Boolean(row.ingredient_id);
+                    return (
+                      <div
+                        key={idx}
+                        className="grid grid-cols-12 gap-2 items-center rounded-xl border border-brand-border bg-brand-bg/60 p-2.5"
+                      >
+                        <select
+                          value={row.ingredient_id}
+                          onChange={(e) => handleSelectModalIngredient(idx, e.target.value)}
+                          className="col-span-6 min-h-[40px] rounded-lg border border-brand-border bg-white px-2 text-xs font-bold"
+                        >
+                          <option value="">-- Pilih bahan makanan --</option>
+                          {ingredients.map((ing) => (
+                            <option key={ing.id} value={ing.id}>
+                              {ing.name} (stok: {ing.current_stock} {ing.unit})
+                            </option>
+                          ))}
+                        </select>
+
+                        <input
+                          type="number"
+                          step="any"
+                          min="0.01"
+                          disabled={!isIngredientChosen}
+                          value={row.quantity_per_portion}
+                          placeholder={isIngredientChosen ? 'Jumlah' : '-'}
+                          onChange={(e) =>
+                            setRecipeRows((prev) =>
+                              prev.map((r, i) =>
+                                i === idx ? { ...r, quantity_per_portion: e.target.value } : r
+                              )
+                            )
+                          }
+                          className="col-span-3 min-h-[40px] rounded-lg border border-brand-border bg-white px-2 text-center text-xs font-black disabled:bg-slate-100 disabled:text-slate-400"
+                        />
+
+                        <select
+                          disabled={!isIngredientChosen}
+                          value={row.unit}
+                          onChange={(e) =>
+                            setRecipeRows((prev) =>
+                              prev.map((r, i) => (i === idx ? { ...r, unit: e.target.value } : r))
+                            )
+                          }
+                          className="col-span-2 min-h-[40px] rounded-lg border border-brand-border bg-white px-2 text-xs font-bold disabled:bg-slate-100 disabled:text-slate-400"
+                        >
+                          <option value="">Satuan</option>
+                          {RECIPE_UNITS.map((u) => (
+                            <option key={u} value={u}>
+                              {u}
+                            </option>
+                          ))}
+                        </select>
+
+                        <button
+                          type="button"
+                          onClick={() => setRecipeRows((prev) => prev.filter((_, i) => i !== idx))}
+                          className="col-span-1 flex items-center justify-center text-red-600 hover:bg-red-50 rounded-lg h-9"
+                          title="Hapus bahan dari resep"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    );
+                  })}
+                </>
               )}
             </div>
 

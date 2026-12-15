@@ -177,17 +177,20 @@ export function CreateOrderDialog({
     [activeMenus]
   );
 
-  const [customerLabel, setCustomerLabel] = useState('Meja 15');
-  const [source, setSource] = useState<OrderSource>('RESERVATION');
-  const [minutesAhead, setMinutesAhead] = useState(18);
+  const [customerLabel, setCustomerLabel] = useState('');
+  const [source, setSource] = useState<OrderSource | ''>('');
+  const [minutesAhead, setMinutesAhead] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
   const [stationFilter, setStationFilter] = useState('ALL');
   const [items, setItems] = useState<DraftOrderItem[]>([]);
   const [submitting, setSubmitting] = useState(false);
 
-  // Always start with an empty order list and clean search when opened
+  // Always reset all inputs to empty when the dialog is opened
   useEffect(() => {
     if (open) {
+      setCustomerLabel('');
+      setSource('');
+      setMinutesAhead(0);
       setItems([]);
       setSearchQuery('');
       setStationFilter('ALL');
@@ -262,9 +265,15 @@ export function CreateOrderDialog({
     );
   }
 
+  const canSubmit =
+    Boolean(customerLabel.trim()) &&
+    Boolean(source) &&
+    items.length > 0 &&
+    (source !== 'RESERVATION' || minutesAhead >= 5);
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!customerLabel.trim() || items.length === 0) return;
+    if (!canSubmit || !source) return;
     setSubmitting(true);
     try {
       const arrivalIso =
@@ -281,6 +290,9 @@ export function CreateOrderDialog({
           excluded_ingredient_ids,
         })),
       });
+      setCustomerLabel('');
+      setSource('');
+      setMinutesAhead(0);
       setItems([]);
       onClose();
     } finally {
@@ -322,7 +334,7 @@ export function CreateOrderDialog({
                 onChange={(e) => setCustomerLabel(e.target.value)}
                 required
                 className="w-full min-h-[44px] rounded-xl border border-brand-border px-3 text-sm font-semibold"
-                placeholder="Meja 15 / Walk-In #20"
+                placeholder="Contoh: Meja 15 / Walk-In #20"
               />
             </div>
 
@@ -332,9 +344,17 @@ export function CreateOrderDialog({
               </label>
               <select
                 value={source}
-                onChange={(e) => setSource(e.target.value as OrderSource)}
+                onChange={(e) => {
+                  const next = e.target.value as OrderSource | '';
+                  setSource(next);
+                  if (next !== 'RESERVATION') {
+                    setMinutesAhead(0);
+                  }
+                }}
+                required
                 className="w-full min-h-[44px] rounded-xl border border-brand-border bg-white px-3 text-sm font-semibold"
               >
+                <option value="">-- Pilih sumber pesanan --</option>
                 <option value="RESERVATION">Reservasi (Terjadwal)</option>
                 <option value="WALK_IN">Walk-In (Langsung)</option>
                 <option value="MANUAL">Input Manual</option>
@@ -346,11 +366,13 @@ export function CreateOrderDialog({
             <div>
               <label className="block text-xs font-bold text-brand-muted mb-1">
                 Estimasi Tamu Tiba dalam (menit dari sekarang):{' '}
-                <span className="text-brand-ink font-extrabold">{minutesAhead} menit</span>
+                <span className="text-brand-ink font-extrabold">
+                  {minutesAhead > 0 ? `${minutesAhead} menit` : 'Belum diatur (geser min. 5 mnt)'}
+                </span>
               </label>
               <input
                 type="range"
-                min={5}
+                min={0}
                 max={60}
                 value={minutesAhead}
                 onChange={(e) => setMinutesAhead(Number(e.target.value))}
@@ -363,7 +385,7 @@ export function CreateOrderDialog({
           <section className="rounded-2xl border border-brand-border bg-brand-bg/60 p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label className="text-xs font-extrabold uppercase tracking-wide text-brand-ink">
-                Cari &amp; Pilih Menu
+                Cari & Pilih Menu
               </label>
               <div className="flex flex-wrap gap-1.5">
                 {['ALL', ...stations].map((st) => (
@@ -407,7 +429,7 @@ export function CreateOrderDialog({
             <div className="grid max-h-52 grid-cols-1 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
               {filteredMenus.length === 0 ? (
                 <p className="col-span-full py-4 text-center text-xs font-semibold text-brand-muted">
-                  Menu &ldquo;{searchQuery}&rdquo; tidak ditemukan.
+                  Menu “{searchQuery}” tidak ditemukan.
                 </p>
               ) : (
                 filteredMenus.map((menu) => (
@@ -589,14 +611,18 @@ export function CreateOrderDialog({
             </button>
             <button
               type="submit"
-              disabled={submitting || items.length === 0}
+              disabled={submitting || !canSubmit}
               className="min-h-[46px] rounded-xl bg-brand px-5 text-sm font-extrabold text-brand-ink hover:bg-brand-dark hover:text-white disabled:opacity-40 disabled:cursor-not-allowed"
             >
               {submitting
                 ? 'Menyimpan...'
-                : items.length === 0
-                  ? 'Tambahkan Menu Terlebih Dahulu'
-                  : `Kirim ke Antrean (${items.length} item)`}
+                : !customerLabel.trim() || !source
+                  ? 'Lengkapi Data Pesanan'
+                  : items.length === 0
+                    ? 'Tambahkan Menu Terlebih Dahulu'
+                    : source === 'RESERVATION' && minutesAhead < 5
+                      ? 'Atur Estimasi Tamu Tiba'
+                      : `Kirim ke Antrean (${items.length} item)`}
             </button>
           </div>
         </form>

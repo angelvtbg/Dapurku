@@ -123,8 +123,31 @@ export async function listPurchasingNotifications(limit = 30) {
 
 export async function markNotificationRead(id: string) {
   await executeSql(`UPDATE purchasing_notifications SET is_read = 1 WHERE id = ?`, [id]);
+  realtimeService.broadcast('stock.updated', { notification_read: id });
 }
 
 export async function markAllNotificationsRead() {
   await executeSql(`UPDATE purchasing_notifications SET is_read = 1 WHERE is_read = 0`);
+  realtimeService.broadcast('stock.updated', { notifications_cleared: true });
+}
+
+/**
+ * Automatically resolves unread purchasing alerts when an ingredient's stock
+ * is replenished back above its reorder point (or when no low-stock items remain).
+ */
+export async function resolveNotificationsForIngredient(ingredientId: string) {
+  await executeSql(
+    `UPDATE purchasing_notifications
+     SET is_read = 1
+     WHERE ingredient_id = ? AND is_read = 0`,
+    [ingredientId]
+  );
+
+  // Also clear any legacy/orphan unread notifications if there are currently 0 low-stock ingredients
+  const lowRows = await queryRows<RowDataPacket>(
+    `SELECT COUNT(*) AS cnt FROM ingredients WHERE current_stock <= reorder_point`
+  );
+  if (Number(lowRows[0]?.cnt || 0) === 0) {
+    await executeSql(`UPDATE purchasing_notifications SET is_read = 1 WHERE is_read = 0`);
+  }
 }

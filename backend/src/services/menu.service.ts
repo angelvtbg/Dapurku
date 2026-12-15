@@ -23,7 +23,10 @@ export async function listStations() {
 }
 
 export async function listMenus(includeInactive = true): Promise<MenuRecord[]> {
-  const where = includeInactive ? '' : 'WHERE m.active = 1';
+  const where = includeInactive
+    ? 'WHERE m.deleted_at IS NULL'
+    : 'WHERE m.deleted_at IS NULL AND m.active = 1';
+
   const [rows, ingRows] = await Promise.all([
     queryRows<RowDataPacket>(
       `SELECT
@@ -125,7 +128,10 @@ export async function replaceMenuIngredients(
     is_removable?: boolean;
   }[]
 ) {
-  const rows = await queryRows<RowDataPacket>(`SELECT id FROM menus WHERE id = ?`, [menuId]);
+  const rows = await queryRows<RowDataPacket>(
+    `SELECT id FROM menus WHERE id = ? AND deleted_at IS NULL`,
+    [menuId]
+  );
   if (rows.length === 0) return null;
 
   await withTransaction(async (conn) => {
@@ -169,10 +175,10 @@ export async function createMenu(data: {
   const id = uuidv4();
   const slug =
     data.code ||
-    data.name
+    `${data.name
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, '');
+      .replace(/^-|-$/g, '')}-${Date.now().toString(36).slice(-4)}`;
 
   await executeSql(
     `INSERT INTO menus (id, code, name, station_id, standard_duration_minutes, prep_buffer_minutes, active)
@@ -214,7 +220,10 @@ export async function updateMenu(
     }[];
   }
 ) {
-  const rows = await queryRows<RowDataPacket>(`SELECT * FROM menus WHERE id = ?`, [id]);
+  const rows = await queryRows<RowDataPacket>(
+    `SELECT * FROM menus WHERE id = ? AND deleted_at IS NULL`,
+    [id]
+  );
   if (rows.length === 0) return null;
 
   const existing = rows[0];
@@ -227,7 +236,7 @@ export async function updateMenu(
   await executeSql(
     `UPDATE menus
      SET name = ?, station_id = ?, standard_duration_minutes = ?, prep_buffer_minutes = ?, active = ?
-     WHERE id = ?`,
+     WHERE id = ? AND deleted_at IS NULL`,
     [nextName, nextStation, nextDuration, nextBuffer, nextActive, id]
   );
 
@@ -247,4 +256,24 @@ export async function updateMenu(
   const updated = all.find((m) => m.id === id);
   realtimeService.broadcast('menu.updated', updated);
   return updated;
+}
+
+export async function deleteMenu(id: string) {
+  const rows = await queryRows<RowDataPacket>(
+    `SELECT id, name FROM menus WHERE id = ? AND deleted_at IS NULL`,
+    [id]
+  );
+  if (rows.length === 0) return null;
+
+  // Soft delete: menonaktifkan menu & mengisi deleted_at
+  // sehingga riwayat masak (order_items & status_logs) tetap utuh
+  await executeSql(
+    `UPDATE menus
+     SET active = 0, deleted_at = NOW()
+     WHERE id = ? AND deleted_at IS NULL`,
+    [id]
+  );
+
+  realtimeService.broadcast('menu.updated', { id, deleted: true });
+  return { id, name: String(rows[0].name), deleted: true };
 }

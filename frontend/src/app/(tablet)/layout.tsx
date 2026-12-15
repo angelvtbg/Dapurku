@@ -14,9 +14,10 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { ScreenModeSwitcher } from '@/components/kitchen/ScreenModeSwitcher';
 import { useAuth } from '@/hooks/useAuth';
+import { useRealtimeSync } from '@/hooks/useRealtimeSync';
 import { api } from '@/lib/api';
 import { ROLE_LABELS } from '@/lib/format';
 
@@ -35,25 +36,47 @@ export default function TabletLayout({ children }: { children: React.ReactNode }
   const { user } = useAuth(true);
   const [unreadCount, setUnreadCount] = useState(0);
 
-  useEffect(() => {
-    let active = true;
-    async function loadUnread() {
-      try {
-        const res = await api.getPurchasingNotifications(20);
-        if (active) {
-          setUnreadCount(res.notifications.filter((n) => !n.is_read).length);
-        }
-      } catch {
-        // ignore if backend starting
-      }
+  const loadUnread = useCallback(async () => {
+    try {
+      const [notifRes, ingRes] = await Promise.all([
+        api.getPurchasingNotifications(50),
+        api.getIngredients(),
+      ]);
+      const lowStockIds = new Set(
+        ingRes.ingredients.filter((i) => i.is_low_stock).map((i) => i.id)
+      );
+
+      // Only count unread notifications if there are active low-stock ingredients
+      // or the notification is not tied to an ingredient that is already back in safe stock
+      const activeUnread =
+        lowStockIds.size === 0
+          ? 0
+          : notifRes.notifications.filter(
+              (n) => !n.is_read && (!n.ingredient_id || lowStockIds.has(n.ingredient_id))
+            ).length;
+
+      setUnreadCount(activeUnread);
+    } catch {
+      // ignore if backend starting
     }
+  }, []);
+
+  useEffect(() => {
     loadUnread();
-    const timer = setInterval(loadUnread, 15000);
-    return () => {
-      active = false;
-      clearInterval(timer);
-    };
-  }, [pathname]);
+    const timer = setInterval(loadUnread, 10000);
+    return () => clearInterval(timer);
+  }, [pathname, loadUnread]);
+
+  useRealtimeSync((ev) => {
+    if (
+      ev.type === 'stock.updated' ||
+      ev.type === 'stock.low_alert' ||
+      ev.type === 'purchase_order.draft_created' ||
+      ev.type === 'waste.recorded'
+    ) {
+      loadUnread();
+    }
+  });
 
   return (
     <div className="min-h-screen flex flex-col bg-brand-bg pb-20">

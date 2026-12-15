@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { authenticate, requireRoles, requireWritable } from '../middleware/auth.middleware';
 import {
   createMenu,
+  deleteMenu,
   listMenus,
   replaceMenuIngredients,
   updateMenu,
@@ -50,6 +51,18 @@ router.patch('/:id', requireWritable, requireRoles(['HEAD_CHEF']), async (req, r
       return res.status(404).json({ error: 'MENU_NOT_FOUND', message: 'Menu tidak ditemukan.' });
     }
     return res.json({ menu: updated });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+router.delete('/:id', requireWritable, requireRoles(['HEAD_CHEF']), async (req, res, next) => {
+  try {
+    const deleted = await deleteMenu(String(req.params.id));
+    if (!deleted) {
+      return res.status(404).json({ error: 'MENU_NOT_FOUND', message: 'Menu tidak ditemukan.' });
+    }
+    return res.json({ message: 'Menu berhasil dihapus tanpa menghapus riwayat masak.', menu: deleted });
   } catch (err) {
     return next(err);
   }
