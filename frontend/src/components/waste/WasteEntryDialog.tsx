@@ -108,8 +108,8 @@ export function WasteEntryDialog({
             <Trash2 className="h-5 w-5" />
           </div>
           <div>
-            <h3 className="text-lg font-extrabold text-brand-ink">Catat Pemborosan Bahan</h3>
-            <p className="text-xs text-brand-muted">
+            <h3 className="text-xl font-extrabold text-brand-ink">Catat Pemborosan Bahan</h3>
+            <p className="text-sm text-brand-muted">
               Stok gudang akan otomatis dikurangi dan kerugian food cost langsung terhitung.
             </p>
           </div>
@@ -121,7 +121,7 @@ export function WasteEntryDialog({
             <button
               type="button"
               onClick={() => setMode('ingredient')}
-              className={`min-h-[40px] rounded-lg text-xs font-extrabold transition ${
+              className={`min-h-[40px] rounded-lg text-sm font-extrabold transition ${
                 mode === 'ingredient' ? 'bg-white text-brand-ink shadow-sm' : 'text-brand-muted'
               }`}
             >
@@ -133,7 +133,7 @@ export function WasteEntryDialog({
                 setMode('menu');
                 setReason('COOKING_FAILED');
               }}
-              className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg text-xs font-extrabold transition ${
+              className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg text-sm font-extrabold transition ${
                 mode === 'menu' ? 'bg-white text-brand-ink shadow-sm' : 'text-brand-muted'
               }`}
             >
@@ -147,11 +147,11 @@ export function WasteEntryDialog({
           {mode === 'ingredient' ? (
             <>
               <div>
-                <label className="block text-xs font-bold text-brand-muted mb-1">Bahan Baku</label>
+                <label className="block text-sm font-bold text-brand-muted mb-1">Bahan Baku</label>
                 <select
                   value={ingredientId || ingredients[0]?.id || ''}
                   onChange={(e) => setIngredientId(e.target.value)}
-                  className="w-full min-h-[46px] rounded-xl border border-brand-border bg-white px-3 text-sm font-bold"
+                  className="w-full min-h-[46px] rounded-xl border border-brand-border bg-white px-3 text-base font-bold"
                 >
                   {ingredients.map((ing) => (
                     <option key={ing.id} value={ing.id}>
@@ -164,7 +164,7 @@ export function WasteEntryDialog({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-brand-muted mb-1">
+                  <label className="block text-sm font-bold text-brand-muted mb-1">
                     Jumlah Terbuang ({selectedIng?.unit || 'unit'})
                   </label>
                   <input
@@ -174,13 +174,13 @@ export function WasteEntryDialog({
                     required
                     value={qty}
                     onChange={(e) => setQty(e.target.value)}
-                    className="w-full min-h-[46px] rounded-xl border border-brand-border px-3 text-sm font-bold"
+                    className="w-full min-h-[46px] rounded-xl border border-brand-border px-3 text-base font-bold"
                   />
                 </div>
 
                 <div className="rounded-xl border border-red-200 bg-red-50 p-2.5 flex flex-col justify-center">
-                  <span className="text-[11px] font-bold text-red-700">Estimasi Kerugian</span>
-                  <span className="text-base font-black text-red-800">
+                  <span className="text-xs font-bold text-red-700">Estimasi Kerugian</span>
+                  <span className="text-lg font-black text-red-800">
                     {formatRupiah(estLossIngredient)}
                   </span>
                 </div>
@@ -189,13 +189,13 @@ export function WasteEntryDialog({
           ) : (
             <>
               <div>
-                <label className="block text-xs font-bold text-brand-muted mb-1">
+                <label className="block text-sm font-bold text-brand-muted mb-1">
                   Pilih Menu yang Gagal Masak / Terbuang
                 </label>
                 <select
                   value={menuId || menus[0]?.id || ''}
                   onChange={(e) => setMenuId(e.target.value)}
-                  className="w-full min-h-[46px] rounded-xl border border-brand-border bg-white px-3 text-sm font-bold"
+                  className="w-full min-h-[46px] rounded-xl border border-brand-border bg-white px-3 text-base font-bold"
                 >
                   {menus.map((m) => (
                     <option key={m.id} value={m.id}>
@@ -207,7 +207,7 @@ export function WasteEntryDialog({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-brand-muted mb-1">
+                  <label className="block text-sm font-bold text-brand-muted mb-1">
                     Jumlah Porsi Terbuang
                   </label>
                   <input
@@ -217,21 +217,21 @@ export function WasteEntryDialog({
                     required
                     value={portions}
                     onChange={(e) => setPortions(e.target.value)}
-                    className="w-full min-h-[46px] rounded-xl border border-brand-border px-3 text-sm font-bold"
+                    className="w-full min-h-[46px] rounded-xl border border-brand-border px-3 text-base font-bold"
                   />
                 </div>
                 <div className="rounded-xl border border-red-200 bg-red-50 p-2.5 flex flex-col justify-center">
-                  <span className="text-[11px] font-bold text-red-700">
+                  <span className="text-xs font-bold text-red-700">
                     Total Kerugian Resep Menu
                   </span>
-                  <span className="text-base font-black text-red-800">
+                  <span className="text-lg font-black text-red-800">
                     {formatRupiah(estLossMenu)}
                   </span>
                 </div>
               </div>
 
               {selectedMenu && selectedMenu.ingredients.length > 0 && (
-                <div className="rounded-xl border border-brand-border bg-brand-bg/70 p-3 text-xs">
+                <div className="rounded-xl border border-brand-border bg-brand-bg/70 p-3 text-sm">
                   <p className="font-extrabold text-brand-ink mb-1">
                     Bahan yang akan otomatis dikurangi dari stok ({portions} porsi):
                   </p>
@@ -252,14 +252,14 @@ export function WasteEntryDialog({
           )}
 
           <div>
-            <label className="block text-xs font-bold text-brand-muted mb-1.5">Penyebab</label>
+            <label className="block text-sm font-bold text-brand-muted mb-1.5">Penyebab</label>
             <div className="grid grid-cols-2 gap-2">
               {REASONS.map((r) => (
                 <button
                   key={r}
                   type="button"
                   onClick={() => setReason(r)}
-                  className={`min-h-[44px] rounded-xl border px-3 text-xs font-extrabold transition ${
+                  className={`min-h-[44px] rounded-xl border px-3 text-sm font-extrabold transition ${
                     reason === r
                       ? 'border-red-500 bg-red-600 text-white'
                       : 'border-brand-border bg-brand-bg text-brand-ink'
@@ -272,7 +272,7 @@ export function WasteEntryDialog({
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-brand-muted mb-1">
+            <label className="block text-sm font-bold text-brand-muted mb-1">
               Catatan (opsional)
             </label>
             <input
@@ -280,7 +280,7 @@ export function WasteEntryDialog({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Contoh: Gosong saat jam makan siang / layu di chiller"
-              className="w-full min-h-[44px] rounded-xl border border-brand-border px-3 text-sm"
+              className="w-full min-h-[44px] rounded-xl border border-brand-border px-3 text-base"
             />
           </div>
 
@@ -288,14 +288,14 @@ export function WasteEntryDialog({
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[46px] rounded-xl border border-brand-border px-4 text-sm font-bold text-brand-muted"
+              className="min-h-[46px] rounded-xl border border-brand-border px-4 text-base font-bold text-brand-muted"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="min-h-[46px] rounded-xl bg-red-600 px-5 text-sm font-extrabold text-white hover:bg-red-700 disabled:opacity-50"
+              className="min-h-[46px] rounded-xl bg-red-600 px-5 text-base font-extrabold text-white hover:bg-red-700 disabled:opacity-50"
             >
               {submitting ? 'Menyimpan...' : 'Simpan Catatan'}
             </button>

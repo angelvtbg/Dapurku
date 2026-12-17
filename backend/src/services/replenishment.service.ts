@@ -5,6 +5,7 @@ import { OrderDTO, POStatus, StockMovementType } from '../types';
 import { convertUnitQuantity } from '../utils/units';
 import { notifyPurchasingStaff, resolveNotificationsForIngredient } from './notification.service';
 import { realtimeService } from './realtime.service';
+import { classifyExpiryLevel, sweepExpiredIngredients } from './waste.service';
 
 export function shouldTriggerReorder(currentStock: number, reorderPoint: number): boolean {
   return currentStock <= reorderPoint;
@@ -78,7 +79,11 @@ export async function createSupplier(data: {
   return rows[0];
 }
 
-export async function listIngredients() {
+export async function listIngredients(options?: { skipSweep?: boolean }) {
+  if (!options?.skipSweep) {
+    await sweepExpiredIngredients();
+  }
+
   const [rows, recipeRows] = await Promise.all([
     queryRows<RowDataPacket>(
       `SELECT
@@ -90,6 +95,7 @@ export async function listIngredients() {
           i.reorder_point,
           i.default_reorder_qty,
           i.nearest_expiry_date,
+          DATEDIFF(i.nearest_expiry_date, CURDATE()) AS days_to_expiry,
           i.default_supplier_id,
           i.updated_at,
           s.name AS supplier_name,
@@ -97,7 +103,15 @@ export async function listIngredients() {
           s.lead_time_days AS supplier_lead_time_days
        FROM ingredients i
        LEFT JOIN suppliers s ON s.id = i.default_supplier_id
-       ORDER BY (i.current_stock <= i.reorder_point) DESC, i.name ASC`
+       ORDER BY
+         (i.nearest_expiry_date IS NOT NULL AND DATEDIFF(i.nearest_expiry_date, CURDATE()) BETWEEN 0 AND 7 AND i.current_stock > 0) DESC,
+         CASE
+           WHEN i.nearest_expiry_date IS NOT NULL AND DATEDIFF(i.nearest_expiry_date, CURDATE()) BETWEEN 0 AND 7 AND i.current_stock > 0
+             THEN DATEDIFF(i.nearest_expiry_date, CURDATE())
+           ELSE 999999
+         END ASC,
+         (i.current_stock <= i.reorder_point) DESC,
+         i.name ASC`
     ),
     queryRows<RowDataPacket>(
       `SELECT mi.ingredient_id, m.id AS menu_id, m.name AS menu_name, mi.quantity_per_portion, mi.unit
@@ -124,17 +138,15 @@ export async function listIngredients() {
     usageByIng.set(ingId, list);
   }
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-
   return rows.map((r) => {
     const id = String(r.id);
     const current = Number(r.current_stock);
     const rop = Number(r.reorder_point);
-    const expiryDate = r.nearest_expiry_date ? new Date(r.nearest_expiry_date) : null;
-    const daysToExpiry = expiryDate
-      ? Math.ceil((expiryDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))
-      : null;
+    const daysToExpiry =
+      r.days_to_expiry !== null && r.days_to_expiry !== undefined
+        ? Number(r.days_to_expiry)
+        : null;
+    const expiryLevel = current > 0 ? classifyExpiryLevel(daysToExpiry) : 'OK';
 
     return {
       id,
@@ -152,7 +164,8 @@ export async function listIngredients() {
       supplier_lead_time_days: r.supplier_lead_time_days ? Number(r.supplier_lead_time_days) : null,
       is_low_stock: shouldTriggerReorder(current, rop),
       days_to_expiry: daysToExpiry,
-      is_expiring_soon: daysToExpiry !== null && daysToExpiry <= 3,
+      expiry_level: expiryLevel,
+      is_expiring_soon: current > 0 && daysToExpiry !== null && daysToExpiry >= 0 && daysToExpiry <= 7,
       used_in_menus: usageByIng.get(id) || [],
     };
   });
@@ -454,7 +467,7 @@ export async function updateIngredientStock(
     unit_cost?: number;
     nearest_expiry_date?: string | null;
   },
-  options?: { skipMovementLog?: boolean; movementNote?: string }
+  options?: { skipMovementLog?: boolean; movementNote?: string; skipSweep?: boolean }
 ) {
   const existing = await queryRows<RowDataPacket>(`SELECT * FROM ingredients WHERE id = ?`, [
     ingredientId,
@@ -510,7 +523,7 @@ export async function updateIngredientStock(
   }
 
   realtimeService.broadcast('stock.updated', { ingredient_id: ingredientId });
-  const all = await listIngredients();
+  const all = await listIngredients({ skipSweep: options?.skipSweep });
   return {
     ingredient: all.find((i) => i.id === ingredientId),
     auto_po: autoPo,

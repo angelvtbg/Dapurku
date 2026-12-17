@@ -13,6 +13,10 @@ import {
   X,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  ExpiryAlertBanner,
+  formatExpiryCountdown,
+} from '@/components/kitchen/ExpiryAlertBanner';
 import { api } from '@/lib/api';
 import { formatClock, formatDateShort, formatRupiah, PO_STATUS_LABELS } from '@/lib/format';
 import {
@@ -52,7 +56,9 @@ export default function ReplenishmentPage() {
 
   // Stock Search & Filter State
   const [stockSearch, setStockSearch] = useState('');
-  const [stockStatusFilter, setStockStatusFilter] = useState<'ALL' | 'LOW' | 'SAFE'>('ALL');
+  const [stockStatusFilter, setStockStatusFilter] = useState<'ALL' | 'LOW' | 'SAFE' | 'EXPIRING'>(
+    'ALL'
+  );
 
   // Add Ingredient Form State
   const [showAddIngredient, setShowAddIngredient] = useState(false);
@@ -208,9 +214,20 @@ export default function ReplenishmentPage() {
 
   const filteredIngredients = useMemo(() => {
     const q = stockSearch.trim().toLowerCase();
-    return ingredients.filter((ing) => {
+    const filtered = ingredients.filter((ing) => {
       if (stockStatusFilter === 'LOW' && !ing.is_low_stock) return false;
       if (stockStatusFilter === 'SAFE' && ing.is_low_stock) return false;
+      if (
+        stockStatusFilter === 'EXPIRING' &&
+        !(
+          ing.current_stock > 0 &&
+          ing.days_to_expiry !== null &&
+          ing.days_to_expiry >= 0 &&
+          ing.days_to_expiry <= 7
+        )
+      ) {
+        return false;
+      }
       if (!q) return true;
 
       const matchName = ing.name.toLowerCase().includes(q);
@@ -221,9 +238,23 @@ export default function ReplenishmentPage() {
       );
       return matchName || matchUnit || matchSupplier || matchMenu;
     });
+
+    if (stockStatusFilter === 'EXPIRING') {
+      return [...filtered].sort(
+        (a, b) => (a.days_to_expiry ?? 999) - (b.days_to_expiry ?? 999)
+      );
+    }
+    return filtered;
   }, [ingredients, stockSearch, stockStatusFilter]);
 
   const lowStockCount = ingredients.filter((i) => i.is_low_stock).length;
+  const expiringCount = ingredients.filter(
+    (i) =>
+      i.current_stock > 0 &&
+      i.days_to_expiry !== null &&
+      i.days_to_expiry >= 0 &&
+      i.days_to_expiry <= 7
+  ).length;
   const unreadCount = notifications.filter((n) => !n.is_read).length;
 
   return (
@@ -231,14 +262,14 @@ export default function ReplenishmentPage() {
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <span className="inline-block rounded-full bg-teal-100 px-3 py-0.5 text-xs font-extrabold text-teal-900">
+          <span className="inline-block rounded-full bg-teal-100 px-3 py-0.5 text-sm font-extrabold text-teal-900">
             Stakeholder: Purchasing & Kepala Gudang
           </span>
-          <h1 className="mt-1 text-2xl font-black text-brand-ink flex items-center gap-2">
+          <h1 className="mt-1 text-3xl font-black text-brand-ink flex items-center gap-2">
             <PackageCheck className="h-6 w-6 text-brand-dark" />
             Smart Auto-Replenishment & Purchasing Alert
           </h1>
-          <p className="text-sm text-brand-muted">
+          <p className="text-base text-brand-muted">
             Saat stok menyentuh <em>reorder point</em>, sistem otomatis membuat draf Purchase Order
             (PO) dan mengirim notifikasi <strong>khusus ke staf purchasing internal</strong> (tanpa
             mengirim langsung ke pihak supplier).
@@ -246,14 +277,14 @@ export default function ReplenishmentPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="rounded-xl border border-teal-300 bg-teal-50 px-3.5 py-2 text-xs font-bold text-teal-950 flex items-center gap-2">
+          <div className="rounded-xl border border-teal-300 bg-teal-50 px-3.5 py-2 text-sm font-bold text-teal-950 flex items-center gap-2">
             <ShieldAlert className="h-4 w-4 text-teal-700 shrink-0" />
             <span>Kebijakan Alert: Hanya Internal Staf Purchasing</span>
           </div>
           <button
             type="button"
             onClick={() => setShowAddIngredient((prev) => !prev)}
-            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-brand px-4 text-xs font-extrabold text-brand-ink hover:bg-brand-dark hover:text-white"
+            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-brand px-4 text-sm font-extrabold text-brand-ink hover:bg-brand-dark hover:text-white"
           >
             {showAddIngredient ? (
               <>
@@ -269,7 +300,7 @@ export default function ReplenishmentPage() {
       </div>
 
       {toast && (
-        <div className="rounded-xl bg-brand-ink px-4 py-2.5 text-sm font-bold text-brand">
+        <div className="rounded-xl bg-brand-ink px-4 py-2.5 text-base font-bold text-brand">
           {toast}
         </div>
       )}
@@ -281,7 +312,7 @@ export default function ReplenishmentPage() {
           className="rounded-2xl border border-brand-border bg-white p-5 shadow-sm space-y-4"
         >
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-extrabold uppercase tracking-wide text-brand-muted">
+            <h2 className="text-base font-extrabold uppercase tracking-wide text-brand-muted">
               Tambah Bahan Makanan Baru
             </h2>
             <button
@@ -296,7 +327,7 @@ export default function ReplenishmentPage() {
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
             <div className="sm:col-span-4">
-              <label className="block text-xs font-bold text-brand-muted mb-1">
+              <label className="block text-sm font-bold text-brand-muted mb-1">
                 Nama Bahan Makanan *
               </label>
               <input
@@ -305,16 +336,16 @@ export default function ReplenishmentPage() {
                 value={ingName}
                 onChange={(e) => setIngName(e.target.value)}
                 placeholder="Contoh: Daging Sapi Tenderloin"
-                className="w-full min-h-[42px] rounded-xl border border-brand-border px-3 text-sm font-semibold"
+                className="w-full min-h-[42px] rounded-xl border border-brand-border px-3 text-base font-semibold"
               />
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-xs font-bold text-brand-muted mb-1">Satuan Stok *</label>
+              <label className="block text-sm font-bold text-brand-muted mb-1">Satuan Stok *</label>
               <select
                 value={ingUnit}
                 onChange={(e) => setIngUnit(e.target.value)}
-                className="w-full min-h-[42px] rounded-xl border border-brand-border bg-white px-3 text-sm font-semibold"
+                className="w-full min-h-[42px] rounded-xl border border-brand-border bg-white px-3 text-base font-semibold"
               >
                 {INGREDIENT_UNITS.map((u) => (
                   <option key={u} value={u}>
@@ -325,7 +356,7 @@ export default function ReplenishmentPage() {
             </div>
 
             <div className="sm:col-span-3">
-              <label className="block text-xs font-bold text-brand-muted mb-1">
+              <label className="block text-sm font-bold text-brand-muted mb-1">
                 Harga Satuan (Rp/{ingUnit}) *
               </label>
               <input
@@ -336,18 +367,18 @@ export default function ReplenishmentPage() {
                 value={ingUnitCost}
                 onChange={(e) => setIngUnitCost(e.target.value)}
                 placeholder="Contoh: 120000"
-                className="w-full min-h-[42px] rounded-xl border border-brand-border px-3 text-sm font-bold"
+                className="w-full min-h-[42px] rounded-xl border border-brand-border px-3 text-base font-bold"
               />
             </div>
 
             <div className="sm:col-span-3">
-              <label className="block text-xs font-bold text-brand-muted mb-1">
+              <label className="block text-sm font-bold text-brand-muted mb-1">
                 Supplier Referensi
               </label>
               <select
                 value={ingSupplierId}
                 onChange={(e) => setIngSupplierId(e.target.value)}
-                className="w-full min-h-[42px] rounded-xl border border-brand-border bg-white px-3 text-sm font-semibold"
+                className="w-full min-h-[42px] rounded-xl border border-brand-border bg-white px-3 text-base font-semibold"
               >
                 <option value="">-- Tanpa supplier --</option>
                 {suppliers.map((s) => (
@@ -359,7 +390,7 @@ export default function ReplenishmentPage() {
             </div>
 
             <div className="sm:col-span-3">
-              <label className="block text-xs font-bold text-brand-muted mb-1">
+              <label className="block text-sm font-bold text-brand-muted mb-1">
                 Stok Awal ({ingUnit}) *
               </label>
               <input
@@ -370,12 +401,12 @@ export default function ReplenishmentPage() {
                 value={ingCurrentStock}
                 onChange={(e) => setIngCurrentStock(e.target.value)}
                 placeholder="Contoh: 15"
-                className="w-full min-h-[42px] rounded-xl border border-brand-border px-3 text-sm font-bold"
+                className="w-full min-h-[42px] rounded-xl border border-brand-border px-3 text-base font-bold"
               />
             </div>
 
             <div className="sm:col-span-3">
-              <label className="block text-xs font-bold text-brand-muted mb-1">
+              <label className="block text-sm font-bold text-brand-muted mb-1">
                 Batas Minimum / ROP ({ingUnit}) *
               </label>
               <input
@@ -386,12 +417,12 @@ export default function ReplenishmentPage() {
                 value={ingReorderPoint}
                 onChange={(e) => setIngReorderPoint(e.target.value)}
                 placeholder="Contoh: 5"
-                className="w-full min-h-[42px] rounded-xl border border-brand-border px-3 text-sm font-bold"
+                className="w-full min-h-[42px] rounded-xl border border-brand-border px-3 text-base font-bold"
               />
             </div>
 
             <div className="sm:col-span-3">
-              <label className="block text-xs font-bold text-brand-muted mb-1">
+              <label className="block text-sm font-bold text-brand-muted mb-1">
                 Qty Restok Default ({ingUnit}) *
               </label>
               <input
@@ -402,19 +433,19 @@ export default function ReplenishmentPage() {
                 value={ingDefaultReorderQty}
                 onChange={(e) => setIngDefaultReorderQty(e.target.value)}
                 placeholder="Contoh: 10"
-                className="w-full min-h-[42px] rounded-xl border border-brand-border px-3 text-sm font-bold"
+                className="w-full min-h-[42px] rounded-xl border border-brand-border px-3 text-base font-bold"
               />
             </div>
 
             <div className="sm:col-span-3">
-              <label className="block text-xs font-bold text-brand-muted mb-1">
+              <label className="block text-sm font-bold text-brand-muted mb-1">
                 Kedaluwarsa Terdekat
               </label>
               <input
                 type="date"
                 value={ingExpiryDate}
                 onChange={(e) => setIngExpiryDate(e.target.value)}
-                className="w-full min-h-[42px] rounded-xl border border-brand-border px-3 text-sm font-semibold"
+                className="w-full min-h-[42px] rounded-xl border border-brand-border px-3 text-base font-semibold"
               />
             </div>
           </div>
@@ -426,14 +457,14 @@ export default function ReplenishmentPage() {
                 resetAddIngredientForm();
                 setShowAddIngredient(false);
               }}
-              className="min-h-[42px] rounded-xl border border-brand-border px-4 text-xs font-bold text-brand-muted"
+              className="min-h-[42px] rounded-xl border border-brand-border px-4 text-sm font-bold text-brand-muted"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={creatingIngredient}
-              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-brand-ink px-5 text-xs font-extrabold text-brand hover:opacity-90 disabled:opacity-50"
+              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-brand-ink px-5 text-sm font-extrabold text-brand hover:opacity-90 disabled:opacity-50"
             >
               <Plus className="h-4 w-4" />
               {creatingIngredient ? 'Menyimpan...' : 'Simpan Bahan Makanan'}
@@ -445,22 +476,25 @@ export default function ReplenishmentPage() {
       {/* Summary KPIs */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div className="rounded-2xl border border-amber-300 bg-white p-4 shadow-sm">
-          <p className="text-xs font-extrabold uppercase text-amber-800">Bahan di Bawah ROP</p>
-          <p className="mt-1 text-3xl font-black text-amber-700">{lowStockCount} Bahan</p>
+          <p className="text-sm font-extrabold uppercase text-amber-800">Bahan di Bawah ROP</p>
+          <p className="mt-1 text-4xl font-black text-amber-700">{lowStockCount} Bahan</p>
         </div>
         <div className="rounded-2xl border border-brand-border bg-white p-4 shadow-sm">
-          <p className="text-xs font-extrabold uppercase text-brand-muted">Total Draf PO Aktif</p>
-          <p className="mt-1 text-3xl font-black text-brand-ink">
+          <p className="text-sm font-extrabold uppercase text-brand-muted">Total Draf PO Aktif</p>
+          <p className="mt-1 text-4xl font-black text-brand-ink">
             {purchaseOrders.filter((p) => !['RECEIVED', 'CANCELLED'].includes(p.status)).length} PO
           </p>
         </div>
         <div className="rounded-2xl border border-brand-border bg-white p-4 shadow-sm">
-          <p className="text-xs font-extrabold uppercase text-brand-muted">
+          <p className="text-sm font-extrabold uppercase text-brand-muted">
             Notifikasi Purchasing Belum Dibaca
           </p>
-          <p className="mt-1 text-3xl font-black text-red-600">{unreadCount}</p>
+          <p className="mt-1 text-4xl font-black text-red-600">{unreadCount}</p>
         </div>
       </div>
+
+      {/* 2-Tier Expiry Alert Panel (Red <= 3d, Yellow 4-7d, Sorted Closest First) */}
+      <ExpiryAlertBanner ingredients={ingredients} actionHref="/waste" actionLabel="Laporan Waste" />
 
       {/* Main Split: Stock Table + PO Drafts */}
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
@@ -468,18 +502,18 @@ export default function ReplenishmentPage() {
         <section className="xl:col-span-7 rounded-2xl border border-brand-border bg-white shadow-sm overflow-hidden">
           <div className="border-b border-brand-border px-5 py-3.5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-base font-extrabold text-brand-ink">
+              <h2 className="text-lg font-extrabold text-brand-ink">
                 Stok Bahan Baku & Reorder Point (ROP)
               </h2>
               <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-brand-muted hidden sm:inline">
+                <span className="text-sm font-bold text-brand-muted hidden sm:inline">
                   Kurangi stok ≤ ROP untuk uji auto-PO
                 </span>
                 {!showAddIngredient && (
                   <button
                     type="button"
                     onClick={() => setShowAddIngredient(true)}
-                    className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-brand/30 px-2.5 text-xs font-extrabold text-brand-ink hover:bg-brand"
+                    className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-brand/30 px-2.5 text-sm font-extrabold text-brand-ink hover:bg-brand"
                   >
                     <Plus className="h-3.5 w-3.5" /> Bahan Baru
                   </button>
@@ -496,7 +530,7 @@ export default function ReplenishmentPage() {
                   value={stockSearch}
                   onChange={(e) => setStockSearch(e.target.value)}
                   placeholder="Cari nama bahan, supplier, atau menu..."
-                  className="w-full min-h-[40px] rounded-xl border border-brand-border bg-brand-bg/50 pl-9 pr-8 text-xs font-semibold text-brand-ink focus:border-brand-dark focus:bg-white focus:outline-none"
+                  className="w-full min-h-[40px] rounded-xl border border-brand-border bg-brand-bg/50 pl-9 pr-8 text-sm font-semibold text-brand-ink focus:border-brand-dark focus:bg-white focus:outline-none"
                 />
                 {stockSearch && (
                   <button
@@ -510,7 +544,7 @@ export default function ReplenishmentPage() {
                 )}
               </div>
 
-              <div className="inline-flex rounded-xl border border-brand-border bg-brand-bg/50 p-1 text-xs font-extrabold">
+              <div className="inline-flex rounded-xl border border-brand-border bg-brand-bg/50 p-1 text-sm font-extrabold">
                 <button
                   type="button"
                   onClick={() => setStockStatusFilter('ALL')}
@@ -544,13 +578,24 @@ export default function ReplenishmentPage() {
                 >
                   Aman ({ingredients.length - lowStockCount})
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setStockStatusFilter('EXPIRING')}
+                  className={`rounded-lg px-2.5 py-1 transition ${
+                    stockStatusFilter === 'EXPIRING'
+                      ? 'bg-amber-500 text-amber-950'
+                      : 'text-brand-muted hover:text-brand-ink'
+                  }`}
+                >
+                  Exp ≤7h ({expiringCount})
+                </button>
               </div>
             </div>
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-brand-bg text-xs uppercase text-brand-muted border-b border-brand-border">
+            <table className="w-full text-left text-base">
+              <thead className="bg-brand-bg text-sm uppercase text-brand-muted border-b border-brand-border">
                 <tr>
                   <th className="px-4 py-3 font-extrabold">Bahan & Ref. Supplier</th>
                   <th className="px-4 py-3 font-extrabold">Stok</th>
@@ -562,7 +607,7 @@ export default function ReplenishmentPage() {
               <tbody className="divide-y divide-brand-border">
                 {filteredIngredients.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="px-4 py-8 text-center text-xs font-semibold text-brand-muted">
+                    <td colSpan={5} className="px-4 py-8 text-center text-sm font-semibold text-brand-muted">
                       {stockSearch
                         ? `Bahan baku "${stockSearch}" tidak ditemukan.`
                         : 'Tidak ada data bahan baku pada filter ini.'}
@@ -573,11 +618,11 @@ export default function ReplenishmentPage() {
                     <tr key={ing.id} className={ing.is_low_stock ? 'bg-amber-50/70' : ''}>
                       <td className="px-4 py-3">
                         <p className="font-bold text-brand-ink">{ing.name}</p>
-                        <p className="text-xs text-brand-muted">
+                        <p className="text-sm text-brand-muted">
                           Ref: {ing.supplier_name || '-'} · {formatRupiah(ing.unit_cost)}/{ing.unit}
                         </p>
                         {ing.used_in_menus && ing.used_in_menus.length > 0 && (
-                          <p className="mt-1 text-[11px] font-semibold text-brand-dark">
+                          <p className="mt-1 text-xs font-semibold text-brand-dark">
                             Menu:{' '}
                             {ing.used_in_menus
                               .map((u) => `${u.menu_name} (${u.quantity_per_portion} ${u.unit})`)
@@ -588,19 +633,35 @@ export default function ReplenishmentPage() {
                       <td className="px-4 py-3 font-black tabular-nums">
                         {ing.current_stock} {ing.unit}
                       </td>
-                      <td className="px-4 py-3 text-xs font-bold text-brand-muted tabular-nums">
+                      <td className="px-4 py-3 text-sm font-bold text-brand-muted tabular-nums">
                         {ing.reorder_point} {ing.unit}
                       </td>
                       <td className="px-4 py-3">
-                        {ing.is_low_stock ? (
-                          <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-extrabold text-red-700">
-                            KRITIS
-                          </span>
-                        ) : (
-                          <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-extrabold text-emerald-800">
-                            AMAN
-                          </span>
-                        )}
+                        <div className="flex flex-col gap-1 items-start">
+                          {ing.is_low_stock ? (
+                            <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-sm font-extrabold text-red-700">
+                              KRITIS
+                            </span>
+                          ) : (
+                            <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-sm font-extrabold text-emerald-800">
+                              AMAN
+                            </span>
+                          )}
+                          {ing.current_stock > 0 &&
+                            ing.days_to_expiry !== null &&
+                            ing.days_to_expiry >= 0 &&
+                            ing.days_to_expiry <= 7 && (
+                              <span
+                                className={`rounded-full px-2.5 py-0.5 text-xs font-black ${
+                                  ing.days_to_expiry <= 3
+                                    ? 'bg-red-600 text-white'
+                                    : 'bg-amber-400 text-amber-950'
+                                }`}
+                              >
+                                {formatExpiryCountdown(ing.days_to_expiry)}
+                              </span>
+                            )}
+                        </div>
                       </td>
                       <td className="px-4 py-3 text-right">
                         <div className="inline-flex items-center gap-1.5">
@@ -617,7 +678,7 @@ export default function ReplenishmentPage() {
                             type="button"
                             disabled={busyId === ing.id}
                             onClick={() => adjustStock(ing, 5)}
-                            className="inline-flex h-9 items-center gap-1 rounded-lg border border-brand-border bg-brand/30 px-2.5 text-xs font-extrabold text-brand-ink hover:bg-brand disabled:opacity-50"
+                            className="inline-flex h-9 items-center gap-1 rounded-lg border border-brand-border bg-brand/30 px-2.5 text-sm font-extrabold text-brand-ink hover:bg-brand disabled:opacity-50"
                             title="Tambah 5"
                           >
                             <Plus className="h-3.5 w-3.5" />5
@@ -634,11 +695,11 @@ export default function ReplenishmentPage() {
 
         {/* Purchase Order Drafts */}
         <section className="xl:col-span-5 space-y-3">
-          <h2 className="text-base font-extrabold text-brand-ink">
+          <h2 className="text-lg font-extrabold text-brand-ink">
             Draf Purchase Order Otomatis (Untuk Staf Purchasing)
           </h2>
           {purchaseOrders.length === 0 ? (
-            <div className="rounded-2xl border border-brand-border bg-white p-6 text-center text-sm text-brand-muted">
+            <div className="rounded-2xl border border-brand-border bg-white p-6 text-center text-base text-brand-muted">
               Belum ada draf PO.
             </div>
           ) : (
@@ -652,22 +713,22 @@ export default function ReplenishmentPage() {
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <div className="flex items-center gap-2">
-                        <h3 className="text-base font-black text-brand-ink">{po.po_number}</h3>
-                        <span className="rounded-full bg-brand/30 px-2.5 py-0.5 text-[11px] font-extrabold text-brand-ink">
+                        <h3 className="text-lg font-black text-brand-ink">{po.po_number}</h3>
+                        <span className="rounded-full bg-brand/30 px-2.5 py-0.5 text-xs font-extrabold text-brand-ink">
                           {PO_STATUS_LABELS[po.status]}
                         </span>
                       </div>
-                      <p className="text-xs text-brand-muted mt-0.5">
+                      <p className="text-sm text-brand-muted mt-0.5">
                         Ref. Supplier: <strong>{po.supplier_name || '-'}</strong> (
                         {po.supplier_contact || '-'})
                       </p>
                     </div>
-                    <span className="text-sm font-black text-brand-ink tabular-nums">
+                    <span className="text-base font-black text-brand-ink tabular-nums">
                       {formatRupiah(po.total_estimated_cost)}
                     </span>
                   </div>
 
-                  <ul className="space-y-1 rounded-xl bg-brand-bg p-3 text-xs">
+                  <ul className="space-y-1 rounded-xl bg-brand-bg p-3 text-sm">
                     {po.items.map((item, idx) => (
                       <li key={idx} className="flex justify-between font-bold text-brand-ink">
                         <span>
@@ -681,7 +742,7 @@ export default function ReplenishmentPage() {
                   </ul>
 
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                    <span className="text-[11px] font-bold text-brand-muted">
+                    <span className="text-xs font-bold text-brand-muted">
                       Notifikasi: Staf Purchasing ({po.notification_status}) ·{' '}
                       {formatDateShort(po.created_at)}
                     </span>
@@ -691,7 +752,7 @@ export default function ReplenishmentPage() {
                           type="button"
                           disabled={busyId === po.id}
                           onClick={() => resendAlert(po)}
-                          className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-brand-border px-2.5 text-xs font-bold text-brand-ink hover:bg-brand-bg"
+                          className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-brand-border px-2.5 text-sm font-bold text-brand-ink hover:bg-brand-bg"
                         >
                           <Send className="h-3.5 w-3.5" />
                           Alert Purchasing
@@ -702,7 +763,7 @@ export default function ReplenishmentPage() {
                           type="button"
                           disabled={busyId === po.id}
                           onClick={() => advancePO(po, nextStep.status)}
-                          className="inline-flex min-h-[36px] items-center gap-1 rounded-lg bg-brand-ink px-3 text-xs font-extrabold text-brand hover:opacity-90 disabled:opacity-50"
+                          className="inline-flex min-h-[36px] items-center gap-1 rounded-lg bg-brand-ink px-3 text-sm font-extrabold text-brand hover:opacity-90 disabled:opacity-50"
                         >
                           {nextStep.label}
                         </button>
@@ -720,7 +781,7 @@ export default function ReplenishmentPage() {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <section className="lg:col-span-8 rounded-2xl border border-brand-border bg-white p-5 shadow-sm">
           <div className="flex items-center justify-between mb-3">
-            <h2 className="text-base font-extrabold text-brand-ink flex items-center gap-2">
+            <h2 className="text-lg font-extrabold text-brand-ink flex items-center gap-2">
               <BellRing className="h-5 w-5 text-amber-600" />
               Log Notifikasi Khusus Staf Purchasing
             </h2>
@@ -731,7 +792,7 @@ export default function ReplenishmentPage() {
                   await api.markAllNotificationsRead();
                   await load();
                 }}
-                className="inline-flex items-center gap-1 text-xs font-extrabold text-brand-dark hover:underline"
+                className="inline-flex items-center gap-1 text-sm font-extrabold text-brand-dark hover:underline"
               >
                 <CheckCheck className="h-4 w-4" /> Tandai Semua Dibaca
               </button>
@@ -742,7 +803,7 @@ export default function ReplenishmentPage() {
             {notifications.map((n) => (
               <div
                 key={n.id}
-                className={`rounded-xl border p-3 text-xs ${
+                className={`rounded-xl border p-3 text-sm ${
                   n.is_read
                     ? 'border-brand-border bg-white text-brand-muted'
                     : 'border-amber-300 bg-amber-50 text-brand-ink'
@@ -751,10 +812,10 @@ export default function ReplenishmentPage() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-extrabold">{n.title}</span>
                   <div className="flex items-center gap-1.5">
-                    <span className="rounded bg-brand-ink px-2 py-0.5 text-[10px] font-bold text-brand">
+                    <span className="rounded bg-brand-ink px-2 py-0.5 text-[11px] font-bold text-brand">
                       {n.channel}
                     </span>
-                    <span className="text-[11px] font-semibold opacity-75">{n.recipient}</span>
+                    <span className="text-xs font-semibold opacity-75">{n.recipient}</span>
                   </div>
                 </div>
                 <p className="mt-1 leading-relaxed">{n.message}</p>
@@ -764,10 +825,10 @@ export default function ReplenishmentPage() {
         </section>
 
         <section className="lg:col-span-4 rounded-2xl border border-brand-border bg-white p-5 shadow-sm">
-          <h2 className="text-base font-extrabold text-brand-ink mb-3">
+          <h2 className="text-lg font-extrabold text-brand-ink mb-3">
             Data Referensi Supplier (Internal PO)
           </h2>
-          <p className="text-xs text-brand-muted mb-3">
+          <p className="text-sm text-brand-muted mb-3">
             Hanya digunakan sebagai kontak referensi bagi staf purchasing saat menindaklanjuti draf
             PO.
           </p>
@@ -775,11 +836,11 @@ export default function ReplenishmentPage() {
             {suppliers.map((s) => (
               <div
                 key={s.id}
-                className="rounded-xl border border-brand-border bg-brand-bg/60 p-3 text-xs"
+                className="rounded-xl border border-brand-border bg-brand-bg/60 p-3 text-sm"
               >
                 <p className="font-extrabold text-brand-ink">{s.name}</p>
                 <p className="text-brand-muted mt-0.5">{s.contact_info}</p>
-                <p className="text-[11px] font-bold text-brand-dark mt-1">
+                <p className="text-xs font-bold text-brand-dark mt-1">
                   Lead time: {s.lead_time_days} hari
                 </p>
               </div>
@@ -791,16 +852,16 @@ export default function ReplenishmentPage() {
       {/* Stock Movement Audit Trail (Auto-deduction from Completed Orders & Food Waste) */}
       <section className="rounded-2xl border border-brand-border bg-white shadow-sm overflow-hidden">
         <div className="border-b border-brand-border px-5 py-3.5 flex items-center justify-between">
-          <h2 className="text-base font-extrabold text-brand-ink flex items-center gap-2">
+          <h2 className="text-lg font-extrabold text-brand-ink flex items-center gap-2">
             <History className="h-5 w-5 text-brand-dark" />
             Riwayat Pergerakan & Pengurangan Stok Otomatis
           </h2>
-          <span className="text-xs font-bold text-brand-muted">
+          <span className="text-sm font-bold text-brand-muted">
             Tersinkronisasi dengan Pesanan Selesai, Food Waste & PO Diterima
           </span>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
+          <table className="w-full text-left text-sm">
             <thead className="bg-brand-bg uppercase text-brand-muted border-b border-brand-border">
               <tr>
                 <th className="px-4 py-2.5 font-extrabold">Waktu</th>

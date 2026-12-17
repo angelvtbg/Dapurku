@@ -1,13 +1,70 @@
 import { RowDataPacket } from 'mysql2/promise';
 import { v4 as uuidv4 } from 'uuid';
-import { executeSql, queryRows } from '../config/db';
-import { WasteReason } from '../types';
+import { executeSql, queryRows, toMysqlDate } from '../config/db';
+import { ExpiryAlertLevel, WasteReason } from '../types';
 import { convertUnitQuantity } from '../utils/units';
 import { realtimeService } from './realtime.service';
 import { recordStockMovement, updateIngredientStock } from './replenishment.service';
 
 export function calculateWasteLoss(quantityWasted: number, unitCost: number): number {
   return Number((quantityWasted * unitCost).toFixed(2));
+}
+
+export function classifyExpiryLevel(daysLeft: number | null): ExpiryAlertLevel {
+  if (daysLeft === null) return 'OK';
+  if (daysLeft < 0) return 'EXPIRED';
+  if (daysLeft <= 3) return 'RED';
+  if (daysLeft <= 7) return 'YELLOW';
+  return 'OK';
+}
+
+let activeExpirySweep: Promise<number> | null = null;
+
+/**
+ * Automatically moves any ingredient whose nearest_expiry_date is past today (< CURDATE())
+ * and still has current_stock > 0 into food_waste_logs with reason = 'EXPIRED',
+ * deducts its stock to 0, records stock_movements, and triggers auto-replenishment.
+ */
+export async function sweepExpiredIngredients(): Promise<number> {
+  if (activeExpirySweep) return activeExpirySweep;
+
+  activeExpirySweep = (async () => {
+    const expiredRows = await queryRows<RowDataPacket>(
+      `SELECT id, name, current_stock, unit, nearest_expiry_date
+       FROM ingredients
+       WHERE nearest_expiry_date IS NOT NULL
+         AND DATEDIFF(nearest_expiry_date, CURDATE()) < 0
+         AND current_stock > 0`
+    );
+
+    if (expiredRows.length === 0) return 0;
+
+    let processed = 0;
+    for (const row of expiredRows) {
+      const qty = Number(row.current_stock);
+      if (qty <= 0) continue;
+
+      const expDateStr = toMysqlDate(row.nearest_expiry_date);
+      await recordFoodWaste({
+        ingredient_id: String(row.id),
+        quantity_wasted: qty,
+        unit: String(row.unit),
+        reason: 'EXPIRED',
+        recorded_by: 'Sistem (Otomatis Kedaluwarsa)',
+        notes: `Otomatis kedaluwarsa melewati tanggal ${expDateStr}`,
+        skipSweep: true,
+      });
+      processed++;
+    }
+
+    return processed;
+  })();
+
+  try {
+    return await activeExpirySweep;
+  } finally {
+    activeExpirySweep = null;
+  }
 }
 
 export async function recordFoodWaste(params: {
@@ -18,6 +75,7 @@ export async function recordFoodWaste(params: {
   reason: WasteReason;
   recorded_by: string;
   notes?: string;
+  skipSweep?: boolean;
 }) {
   const ingRows = await queryRows<RowDataPacket>(`SELECT * FROM ingredients WHERE id = ?`, [
     params.ingredient_id,
@@ -66,7 +124,7 @@ export async function recordFoodWaste(params: {
   const stockUpdate = await updateIngredientStock(
     String(ing.id),
     { delta: -qtyInStockUnit },
-    { skipMovementLog: true }
+    { skipMovementLog: true, skipSweep: params.skipSweep }
   );
 
   const createdRows = await queryRows<RowDataPacket>(
@@ -156,6 +214,7 @@ export async function recordMenuCookingWaste(params: {
 }
 
 export async function listFoodWasteLogs(filters?: { days?: number; reason?: string }) {
+  await sweepExpiredIngredients();
   const days = filters?.days ?? 30;
   const params: unknown[] = [days];
   let reasonClause = '';
@@ -186,6 +245,7 @@ export async function listFoodWasteLogs(filters?: { days?: number; reason?: stri
 }
 
 export async function getFoodWasteReport(days = 7) {
+  await sweepExpiredIngredients();
   const reasonRows = await queryRows<RowDataPacket>(
     `SELECT
         reason,
@@ -233,9 +293,10 @@ export async function getFoodWasteReport(days = 7) {
             DATEDIFF(nearest_expiry_date, CURDATE()) AS days_left
      FROM ingredients
      WHERE nearest_expiry_date IS NOT NULL
-       AND DATEDIFF(nearest_expiry_date, CURDATE()) <= 3
+       AND DATEDIFF(nearest_expiry_date, CURDATE()) >= 0
+       AND DATEDIFF(nearest_expiry_date, CURDATE()) <= 7
        AND current_stock > 0
-     ORDER BY days_left ASC`
+     ORDER BY days_left ASC, nearest_expiry_date ASC, name ASC`
   );
 
   const totalLoss = reasonRows.reduce((sum, r) => sum + Number(r.total_loss || 0), 0);
@@ -264,12 +325,28 @@ export async function getFoodWasteReport(days = 7) {
     };
   });
 
+  const mappedExpiring = expiringRows.map((e) => {
+    const daysLeft = Number(e.days_left);
+    return {
+      id: String(e.id),
+      name: String(e.name),
+      current_stock: Number(e.current_stock),
+      unit: String(e.unit),
+      potential_loss: Number((Number(e.current_stock) * Number(e.unit_cost)).toFixed(2)),
+      nearest_expiry_date: String(e.nearest_expiry_date),
+      days_left: daysLeft,
+      expiry_level: classifyExpiryLevel(daysLeft),
+    };
+  });
+
   return {
     period_days: days,
     summary: {
       total_loss_amount: Number(totalLoss.toFixed(2)),
       total_incidents: totalIncidents,
-      expiring_soon_count: expiringRows.length,
+      expiring_soon_count: mappedExpiring.length,
+      expiring_red_count: mappedExpiring.filter((e) => e.expiry_level === 'RED').length,
+      expiring_yellow_count: mappedExpiring.filter((e) => e.expiry_level === 'YELLOW').length,
     },
     by_reason: reasonRows.map((r) => ({
       reason: r.reason,
@@ -290,15 +367,7 @@ export async function getFoodWasteReport(days = 7) {
       incidents_count: Number(t.incidents_count),
       total_loss: Number(t.total_loss),
     })),
-    expiring_soon: expiringRows.map((e) => ({
-      id: e.id,
-      name: e.name,
-      current_stock: Number(e.current_stock),
-      unit: e.unit,
-      potential_loss: Number((Number(e.current_stock) * Number(e.unit_cost)).toFixed(2)),
-      nearest_expiry_date: e.nearest_expiry_date,
-      days_left: Number(e.days_left),
-    })),
+    expiring_soon: mappedExpiring,
     recommendations,
   };
 }

@@ -39,10 +39,10 @@ export function PauseDialog({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       <div className="w-full max-w-md rounded-2xl border border-brand-border bg-white p-6 shadow-2xl">
-        <h3 className="text-lg font-extrabold text-brand-ink">
+        <h3 className="text-xl font-extrabold text-brand-ink">
           Jeda Pesanan — {order.customer_label}
         </h3>
-        <p className="mt-1 text-sm text-brand-muted">
+        <p className="mt-1 text-base text-brand-muted">
           Pilih atau tulis alasan jeda. Pesanan yang dijeda tidak masuk antrean aktif hingga
           dilanjutkan.
         </p>
@@ -54,7 +54,7 @@ export function PauseDialog({
                 key={qr}
                 type="button"
                 onClick={() => setReason(qr)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-bold border text-left ${
+                className={`rounded-lg px-3 py-1.5 text-sm font-bold border text-left ${
                   reason === qr
                     ? 'border-brand-dark bg-brand/30 text-brand-ink'
                     : 'border-brand-border bg-brand-bg text-brand-muted'
@@ -70,7 +70,7 @@ export function PauseDialog({
             onChange={(e) => setReason(e.target.value)}
             rows={2}
             required
-            className="w-full rounded-xl border border-brand-border px-3 py-2 text-sm text-brand-ink focus:border-brand-dark focus:outline-none"
+            className="w-full rounded-xl border border-brand-border px-3 py-2 text-base text-brand-ink focus:border-brand-dark focus:outline-none"
             placeholder="Alasan jeda..."
           />
 
@@ -78,14 +78,14 @@ export function PauseDialog({
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[46px] rounded-xl border border-brand-border px-4 text-sm font-bold text-brand-muted hover:bg-slate-100"
+              className="min-h-[46px] rounded-xl border border-brand-border px-4 text-base font-bold text-brand-muted hover:bg-slate-100"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="min-h-[46px] rounded-xl bg-amber-500 px-5 text-sm font-extrabold text-white hover:bg-amber-600 disabled:opacity-50"
+              className="min-h-[46px] rounded-xl bg-amber-500 px-5 text-base font-extrabold text-white hover:bg-amber-600 disabled:opacity-50"
             >
               {submitting ? 'Menyimpan...' : 'Jeda Pesanan'}
             </button>

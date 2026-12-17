@@ -13,7 +13,7 @@ export function BottleneckHeatmap({
 
   if (hours.length === 0) {
     return (
-      <p className="text-sm text-brand-muted">
+      <p className="text-base text-brand-muted">
         Belum ada data jam operasional. Selesaikan pesanan ke status Ready untuk merekam kecepatan
         masak.
       </p>
@@ -22,7 +22,7 @@ export function BottleneckHeatmap({
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full border-separate border-spacing-1.5 text-center text-xs">
+      <table className="w-full border-separate border-spacing-1.5 text-center text-sm">
         <thead>
           <tr>
             <th className="text-left px-2 py-1 font-extrabold text-brand-muted">Stasiun</th>
@@ -67,7 +67,7 @@ export function BottleneckHeatmap({
                     title={`${st.station_name} @ ${cell.hour_label}: ${cell.avg_prep_minutes} mnt (${cell.completed_orders_count} pesanan)`}
                   >
                     <div>{cell.avg_prep_minutes}m</div>
-                    <div className="text-[10px] opacity-80">{cell.completed_orders_count} ord</div>
+                    <div className="text-[11px] opacity-80">{cell.completed_orders_count} ord</div>
                   </td>
                 );
               })}

@@ -157,19 +157,21 @@ describe('Dapurku Backend API Integration Tests (Live XAMPP MySQL)', () => {
     expect(cancel.body.order.status).toBe('CANCELLED');
   });
 
-  it('serves Kitchen Bottleneck & Prep-Time Analytics per station', async () => {
+  it('serves Kitchen Bottleneck & Prep-Time Analytics from real order history per station and menu', async () => {
     const prep = await request(app)
       .get('/api/analytics/prep-time?days=7')
       .set('Authorization', `Bearer ${adminToken}`);
     expect(prep.status).toBe(200);
     expect(prep.body.analytics.stations.length).toBeGreaterThanOrEqual(4);
+    expect(prep.body.analytics.summary.total_completed_orders).toBeGreaterThanOrEqual(4);
+    expect(prep.body.analytics.menus.length).toBeGreaterThan(0);
 
     const bn = await request(app)
       .get('/api/analytics/bottlenecks?days=7')
       .set('Authorization', `Bearer ${adminToken}`);
     expect(bn.status).toBe(200);
     expect(bn.body.count).toBeGreaterThan(0);
-    expect(bn.body.summary_banner).toContain('GRILL');
+    expect(typeof bn.body.summary_banner).toBe('string');
   });
 
   it('records Food Waste loss, auto-deducts stock, triggers Auto-Replenishment PO Draft & notifies ONLY Purchasing Staff', async () => {
@@ -320,5 +322,103 @@ describe('Dapurku Backend API Integration Tests (Live XAMPP MySQL)', () => {
     // Restore deducted test stocks cleanly
     await executeSql(`UPDATE ingredients SET current_stock = ? WHERE id = 'ing-beras'`, [berasBefore]);
     await executeSql(`UPDATE ingredients SET current_stock = ? WHERE id = 'ing-telur'`, [telurBefore]);
+  });
+
+  it('automatically moves past-expiry ingredients to Food Waste (EXPIRED) and sorts 2-tier expiry warnings (RED <=3d, YELLOW 4-7d)', async () => {
+    // 1. Insert an already-expired ingredient (yesterday) with 2 kg stock
+    const yesterday = new Date(Date.now() - 24 * 60 * 60_000).toISOString().slice(0, 10);
+    const expiredIngId = `ing-exp-test-${Date.now()}`;
+    await executeSql(
+      `INSERT INTO ingredients (id, name, unit, unit_cost, current_stock, reorder_point, default_reorder_qty, nearest_expiry_date, default_supplier_id)
+       VALUES (?, 'Tahu Sutra Expired Test', 'kg', 25000, 2.0, 1.0, 5.0, ?, 'sup-bahan')`,
+      [expiredIngId, yesterday]
+    );
+
+    try {
+      // 2. Fetching waste report or ingredients triggers auto-sweep
+      const repRes = await request(app)
+        .get('/api/reports/food-waste?days=7')
+        .set('Authorization', `Bearer ${ownerToken}`);
+      expect(repRes.status).toBe(200);
+
+      // Verify 2-tier expiring_soon is sorted closest-first and has RED & YELLOW levels
+      const expSoon = repRes.body.report.expiring_soon;
+      expect(expSoon.length).toBeGreaterThan(0);
+      for (let i = 1; i < expSoon.length; i++) {
+        expect(expSoon[i].days_left).toBeGreaterThanOrEqual(expSoon[i - 1].days_left);
+      }
+      expect(expSoon.some((e: { expiry_level: string }) => e.expiry_level === 'RED')).toBe(true);
+      expect(expSoon.some((e: { expiry_level: string }) => e.expiry_level === 'YELLOW')).toBe(true);
+
+      // 3. Verify expired ingredient stock became 0 and was logged in food_waste_logs as EXPIRED
+      const ingRes = await request(app)
+        .get('/api/ingredients')
+        .set('Authorization', `Bearer ${purchasingToken}`);
+      const sweptIng = ingRes.body.ingredients.find((i: { id: string }) => i.id === expiredIngId);
+      expect(sweptIng.current_stock).toBe(0);
+
+      const logsRes = await request(app)
+        .get('/api/waste-logs?days=7&reason=EXPIRED')
+        .set('Authorization', `Bearer ${ownerToken}`);
+      const sweptLog = logsRes.body.logs.find(
+        (l: { ingredient_id: string; reason: string; estimated_loss_amount: number }) =>
+          l.ingredient_id === expiredIngId
+      );
+      expect(sweptLog).toBeDefined();
+      expect(sweptLog.reason).toBe('EXPIRED');
+      expect(sweptLog.estimated_loss_amount).toBe(50000);
+    } finally {
+      await executeSql(`DELETE FROM stock_movements WHERE ingredient_id = ?`, [expiredIngId]);
+      await executeSql(`DELETE FROM purchasing_notifications WHERE ingredient_id = ?`, [expiredIngId]);
+      await executeSql(`DELETE FROM purchase_order_drafts WHERE idempotency_key LIKE ?`, [
+        `AUTO-ROP-${expiredIngId}%`,
+      ]);
+      await executeSql(`DELETE FROM food_waste_logs WHERE ingredient_id = ?`, [expiredIngId]);
+      await executeSql(`DELETE FROM ingredients WHERE id = ?`, [expiredIngId]);
+    }
+  });
+
+  it('persists operational settings, syncs bottleneck_threshold_pct to analytics, and enforces role access', async () => {
+    // KOKI must be forbidden from editing operational settings
+    const loginKoki = await request(app)
+      .post('/api/auth/login')
+      .send({ username: 'koki', password: 'dapurku123' });
+    const kokiRes = await request(app)
+      .patch('/api/settings')
+      .set('Authorization', `Bearer ${loginKoki.body.token}`)
+      .send({ bottleneck_threshold_pct: '140' });
+    expect(kokiRes.status).toBe(403);
+
+    // HEAD_CHEF can update operational settings and analytics reflects the new threshold
+    const loginChef = await request(app)
+      .post('/api/auth/login')
+      .send({ username: 'chef', password: 'dapurku123' });
+    const updateRes = await request(app)
+      .patch('/api/settings')
+      .set('Authorization', `Bearer ${loginChef.body.token}`)
+      .send({
+        kitchen_name: 'Dapurku Test Resto',
+        scheduler_interval_sec: '20',
+        bottleneck_threshold_pct: '140',
+      });
+    expect(updateRes.status).toBe(200);
+    expect(updateRes.body.settings.bottleneck_threshold_pct).toBe('140');
+    expect(updateRes.body.settings.scheduler_interval_sec).toBe('20');
+
+    const prepRes = await request(app)
+      .get('/api/analytics/prep-time?days=7')
+      .set('Authorization', `Bearer ${loginChef.body.token}`);
+    expect(prepRes.status).toBe(200);
+    expect(prepRes.body.analytics.summary.bottleneck_threshold_pct).toBe(140);
+
+    // Restore defaults
+    await request(app)
+      .patch('/api/settings')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        kitchen_name: 'Dapurku Resto & Kafe',
+        scheduler_interval_sec: '15',
+        bottleneck_threshold_pct: '125',
+      });
   });
 });

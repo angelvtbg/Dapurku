@@ -19,6 +19,99 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Font Scale Settings */
+html[data-font-scale='normal'] {
+  font-size: 16px;
+}
+html[data-font-scale='large'] {
+  font-size: 18px;
+}
+html[data-font-scale='xlarge'] {
+  font-size: 20px;
+}
+
+/* Dark Mode across all roles & pages */
+html[data-theme='dark'] body,
+html[data-theme='dark'] .bg-brand-bg {
+  background-color: #0d1d1a !important;
+  color: #edf7f5 !important;
+}
+
+html[data-theme='dark'] .bg-white,
+html[data-theme='dark'] .bg-white\/95,
+html[data-theme='dark'] .bg-white\/80,
+html[data-theme='dark'] .bg-white\/75 {
+  background-color: #152b27 !important;
+}
+
+html[data-theme='dark'] .bg-brand-bg\/70,
+html[data-theme='dark'] .bg-brand-bg\/60,
+html[data-theme='dark'] .bg-brand-bg\/50,
+html[data-theme='dark'] .bg-brand-bg\/40 {
+  background-color: #112420 !important;
+}
+
+html[data-theme='dark'] .text-brand-ink {
+  color: #eef8f6 !important;
+}
+
+html[data-theme='dark'] .text-brand-muted {
+  color: #9ec2bb !important;
+}
+
+html[data-theme='dark'] .text-brand-dark {
+  color: #80cbc4 !important;
+}
+
+html[data-theme='dark'] .border-brand-border {
+  border-color: #294d46 !important;
+}
+
+html[data-theme='dark'] input:not([type='checkbox']):not([type='radio']):not([type='range']),
+html[data-theme='dark'] select,
+html[data-theme='dark'] textarea {
+  background-color: #0f211e !important;
+  color: #eef8f6 !important;
+  border-color: #325e56 !important;
+}
+
+html[data-theme='dark'] .bg-brand-ink {
+  background-color: #081311 !important;
+}
+
+/* High Contrast Font & Borders for bright/steamy kitchen glare */
+html[data-contrast='high'][data-theme='light'] .text-brand-ink {
+  color: #000000 !important;
+}
+html[data-contrast='high'][data-theme='light'] .text-brand-muted {
+  color: #1f2937 !important;
+  font-weight: 700 !important;
+}
+html[data-contrast='high'][data-theme='light'] .border-brand-border {
+  border-color: #475569 !important;
+}
+
+html[data-contrast='high'][data-theme='dark'] .text-brand-ink {
+  color: #ffffff !important;
+}
+html[data-contrast='high'][data-theme='dark'] .text-brand-muted {
+  color: #e2e8f0 !important;
+  font-weight: 700 !important;
+}
+html[data-contrast='high'][data-theme='dark'] .border-brand-border {
+  border-color: #5eead4 !important;
+}
+
+/* Glove / Wet-Hand Friendly Large Touch Mode */
+html[data-touch='glove'] main button:not([aria-label='Tutup']):not([aria-label='Hapus pencarian']) {
+  min-height: 54px;
+}
+
+/* Compact Cards Mode for rush hour overview */
+html[data-compact='true'] article {
+  padding: 0.75rem !important;
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }

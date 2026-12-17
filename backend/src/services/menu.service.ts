@@ -5,6 +5,7 @@ import { MenuIngredientDTO, MenuRecord } from '../types';
 import { convertUnitQuantity } from '../utils/units';
 import { recalculateActiveSchedules } from './order.service';
 import { realtimeService } from './realtime.service';
+import { classifyExpiryLevel } from './waste.service';
 
 export async function listStations() {
   const rows = await queryRows<RowDataPacket>(
@@ -56,6 +57,7 @@ export async function listMenus(includeInactive = true): Promise<MenuRecord[]> {
           i.current_stock,
           i.reorder_point,
           i.unit_cost,
+          DATEDIFF(i.nearest_expiry_date, CURDATE()) AS days_to_expiry,
           mi.is_removable
        FROM menu_ingredients mi
        JOIN ingredients i ON i.id = mi.ingredient_id
@@ -69,6 +71,11 @@ export async function listMenus(includeInactive = true): Promise<MenuRecord[]> {
     const list = byMenu.get(mid) || [];
     const currentStock = Number(r.current_stock);
     const rop = Number(r.reorder_point);
+    const daysToExpiry =
+      r.days_to_expiry !== null && r.days_to_expiry !== undefined
+        ? Number(r.days_to_expiry)
+        : null;
+    const expiryLevel = currentStock > 0 ? classifyExpiryLevel(daysToExpiry) : 'OK';
     list.push({
       id: String(r.id),
       menu_id: mid,
@@ -81,6 +88,8 @@ export async function listMenus(includeInactive = true): Promise<MenuRecord[]> {
       unit_cost: Number(r.unit_cost),
       is_low_stock: currentStock <= rop,
       is_removable: Boolean(r.is_removable),
+      days_to_expiry: daysToExpiry,
+      expiry_level: expiryLevel,
     });
     byMenu.set(mid, list);
   }

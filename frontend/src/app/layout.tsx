@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { DisplayPrefsBoot } from '@/components/kitchen/DisplayPrefsBoot';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -14,7 +15,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="id">
-      <body className="min-h-screen bg-brand-bg text-brand-ink antialiased">{children}</body>
+      <body className="min-h-screen bg-brand-bg text-brand-ink antialiased">
+        <DisplayPrefsBoot />
+        {children}
+      </body>
     </html>
   );
 }

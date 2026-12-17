@@ -346,11 +346,11 @@ export default function MenusPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-black text-brand-ink flex items-center gap-2">
+        <h1 className="text-3xl font-black text-brand-ink flex items-center gap-2">
           <UtensilsCrossed className="h-6 w-6 text-brand-dark" />
           Menu, Daftar Bahan & Satuan Pengukuran
         </h1>
-        <p className="text-sm text-brand-muted">
+        <p className="text-base text-brand-muted">
           Setiap menu terhubung langsung dengan daftar bahan baku & satuannya. Saat pesanan
           selesai, stok bahan otomatis berkurang (dan bahan yang dicentang “Tanpa ...”
           otomatis dilewati).
@@ -358,7 +358,7 @@ export default function MenusPage() {
       </div>
 
       {message && (
-        <div className="rounded-xl bg-brand-ink px-4 py-2.5 text-sm font-bold text-brand">
+        <div className="rounded-xl bg-brand-ink px-4 py-2.5 text-base font-bold text-brand">
           {message}
         </div>
       )}
@@ -368,27 +368,27 @@ export default function MenusPage() {
         onSubmit={handleCreateMenu}
         className="rounded-2xl border border-brand-border bg-white p-5 shadow-sm"
       >
-        <h2 className="text-sm font-extrabold uppercase tracking-wide text-brand-muted mb-3">
+        <h2 className="text-base font-extrabold uppercase tracking-wide text-brand-muted mb-3">
           Tambah Menu Baru
         </h2>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-12 items-end">
           <div className="sm:col-span-4">
-            <label className="block text-xs font-bold text-brand-muted mb-1">Nama Menu</label>
+            <label className="block text-sm font-bold text-brand-muted mb-1">Nama Menu</label>
             <input
               type="text"
               required
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
               placeholder="Contoh: Ribeye Steak"
-              className="w-full min-h-[44px] rounded-xl border border-brand-border px-3 text-sm font-semibold"
+              className="w-full min-h-[44px] rounded-xl border border-brand-border px-3 text-base font-semibold"
             />
           </div>
           <div className="sm:col-span-3">
-            <label className="block text-xs font-bold text-brand-muted mb-1">Stasiun Dapur</label>
+            <label className="block text-sm font-bold text-brand-muted mb-1">Stasiun Dapur</label>
             <select
               value={newStationId}
               onChange={(e) => setNewStationId(e.target.value)}
-              className="w-full min-h-[44px] rounded-xl border border-brand-border bg-white px-3 text-sm font-semibold"
+              className="w-full min-h-[44px] rounded-xl border border-brand-border bg-white px-3 text-base font-semibold"
             >
               {stations.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -398,31 +398,31 @@ export default function MenusPage() {
             </select>
           </div>
           <div className="sm:col-span-2">
-            <label className="block text-xs font-bold text-brand-muted mb-1">Durasi (mnt)</label>
+            <label className="block text-sm font-bold text-brand-muted mb-1">Durasi (mnt)</label>
             <input
               type="number"
               min={1}
               max={120}
               value={newDuration}
               onChange={(e) => setNewDuration(Number(e.target.value))}
-              className="w-full min-h-[44px] rounded-xl border border-brand-border px-3 text-sm font-bold"
+              className="w-full min-h-[44px] rounded-xl border border-brand-border px-3 text-base font-bold"
             />
           </div>
           <div className="sm:col-span-1">
-            <label className="block text-xs font-bold text-brand-muted mb-1">Buffer</label>
+            <label className="block text-sm font-bold text-brand-muted mb-1">Buffer</label>
             <input
               type="number"
               min={0}
               max={30}
               value={newBuffer}
               onChange={(e) => setNewBuffer(Number(e.target.value))}
-              className="w-full min-h-[44px] rounded-xl border border-brand-border px-3 text-sm font-bold"
+              className="w-full min-h-[44px] rounded-xl border border-brand-border px-3 text-base font-bold"
             />
           </div>
           <div className="sm:col-span-2">
             <button
               type="submit"
-              className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-brand px-4 text-sm font-extrabold text-brand-ink hover:bg-brand-dark hover:text-white"
+              className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-brand px-4 text-base font-extrabold text-brand-ink hover:bg-brand-dark hover:text-white"
             >
               <Plus className="h-4 w-4" />
               Simpan Menu
@@ -433,26 +433,26 @@ export default function MenusPage() {
         {/* Daftar bahan langsung diinput saat menambah menu */}
         <div className="mt-4 space-y-2.5 border-t border-brand-border pt-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-xs font-extrabold uppercase tracking-wide text-brand-muted">
+            <h3 className="text-sm font-extrabold uppercase tracking-wide text-brand-muted">
               Daftar Bahan per Porsi ({newRecipeRows.length} bahan)
             </h3>
             <button
               type="button"
               onClick={addNewRecipeRow}
-              className="inline-flex min-h-[36px] items-center gap-1 rounded-lg bg-brand/30 px-3 text-xs font-extrabold text-brand-ink hover:bg-brand"
+              className="inline-flex min-h-[36px] items-center gap-1 rounded-lg bg-brand/30 px-3 text-sm font-extrabold text-brand-ink hover:bg-brand"
             >
               <Plus className="h-3.5 w-3.5" /> Tambah Bahan
             </button>
           </div>
 
           {newRecipeRows.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-brand-border p-3 text-xs text-brand-muted">
+            <p className="rounded-xl border border-dashed border-brand-border p-3 text-sm text-brand-muted">
               Belum ada bahan. Klik “Tambah Bahan” untuk mengisi bahan makanan &
               kuantitas resep menu baru ini.
             </p>
           ) : (
             <div className="space-y-2">
-              <div className="grid grid-cols-12 gap-2 px-2.5 text-[11px] font-bold text-brand-muted">
+              <div className="grid grid-cols-12 gap-2 px-2.5 text-xs font-bold text-brand-muted">
                 <span className="col-span-6">Bahan Makanan</span>
                 <span className="col-span-3 text-center">Kuantitas</span>
                 <span className="col-span-2">Satuan</span>
@@ -468,7 +468,7 @@ export default function MenusPage() {
                     <select
                       value={row.ingredient_id}
                       onChange={(e) => handleSelectNewIngredient(idx, e.target.value)}
-                      className="col-span-6 min-h-[40px] rounded-lg border border-brand-border bg-white px-2 text-xs font-bold"
+                      className="col-span-6 min-h-[40px] rounded-lg border border-brand-border bg-white px-2 text-sm font-bold"
                     >
                       <option value="">-- Pilih bahan makanan --</option>
                       {ingredients.map((ing) => (
@@ -491,7 +491,7 @@ export default function MenusPage() {
                           )
                         )
                       }
-                      className="col-span-3 min-h-[40px] rounded-lg border border-brand-border bg-white px-2 text-center text-xs font-black disabled:bg-slate-100 disabled:text-slate-400"
+                      className="col-span-3 min-h-[40px] rounded-lg border border-brand-border bg-white px-2 text-center text-sm font-black disabled:bg-slate-100 disabled:text-slate-400"
                     />
                     <select
                       disabled={!isIngredientChosen}
@@ -501,7 +501,7 @@ export default function MenusPage() {
                           prev.map((r, i) => (i === idx ? { ...r, unit: e.target.value } : r))
                         )
                       }
-                      className="col-span-2 min-h-[40px] rounded-lg border border-brand-border bg-white px-2 text-xs font-bold disabled:bg-slate-100 disabled:text-slate-400"
+                      className="col-span-2 min-h-[40px] rounded-lg border border-brand-border bg-white px-2 text-sm font-bold disabled:bg-slate-100 disabled:text-slate-400"
                     >
                       <option value="">Satuan</option>
                       {RECIPE_UNITS.map((u) => (
@@ -534,7 +534,7 @@ export default function MenusPage() {
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="Cari menu (nama, kode, stasiun, atau bahan)..."
-          className="w-full min-h-[46px] rounded-xl border border-brand-border bg-white pl-10 pr-9 text-sm font-semibold text-brand-ink focus:border-brand-dark focus:outline-none"
+          className="w-full min-h-[46px] rounded-xl border border-brand-border bg-brand/15 pl-10 pr-9 text-base font-semibold text-brand-ink focus:border-brand-dark focus:outline-none"
         />
         {searchQuery && (
           <button
@@ -548,7 +548,7 @@ export default function MenusPage() {
         )}
       </div>
       {searchQuery && filteredMenus.length === 0 && (
-        <p className="text-center text-sm font-semibold text-brand-muted">
+        <p className="text-center text-base font-semibold text-brand-muted">
           Menu “{searchQuery}” tidak ditemukan.
         </p>
       )}
@@ -558,28 +558,28 @@ export default function MenusPage() {
         {filteredMenus.map((m) => (
           <article
             key={m.id}
-            className="rounded-2xl border border-brand-border bg-white p-5 shadow-sm space-y-4"
+            className="rounded-2xl border border-brand-border bg-brand/15 p-5 shadow-sm space-y-4"
           >
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="text-lg font-black text-brand-ink">{m.name}</h3>
-                  <span className="rounded-lg bg-brand-ink px-2 py-0.5 text-[11px] font-extrabold text-brand">
+                  <h3 className="text-xl font-black text-brand-ink">{m.name}</h3>
+                  <span className="rounded-lg bg-brand-ink px-2 py-0.5 text-xs font-extrabold text-brand">
                     {m.station_code}
                   </span>
                   {!m.active && (
-                    <span className="rounded-full bg-slate-200 px-2 py-0.5 text-[11px] font-bold text-slate-600">
+                    <span className="rounded-full bg-slate-200 px-2 py-0.5 text-xs font-bold text-slate-600">
                       Nonaktif
                     </span>
                   )}
                 </div>
-                <p className="text-xs text-brand-muted mt-0.5">Kode: {m.code}</p>
+                <p className="text-sm text-brand-muted mt-0.5">Kode: {m.code}</p>
               </div>
 
               <div className="flex flex-wrap items-center gap-1.5">
                 {m.estimated_portions_available !== null && (
                   <span
-                    className={`rounded-full px-3 py-1 text-xs font-extrabold ${
+                    className={`rounded-full px-3 py-1 text-sm font-extrabold ${
                       m.has_low_stock_ingredient
                         ? 'bg-amber-100 text-amber-900 border border-amber-300'
                         : 'bg-emerald-100 text-emerald-800'
@@ -591,7 +591,7 @@ export default function MenusPage() {
                 <button
                   type="button"
                   onClick={() => openEditMenuModal(m)}
-                  className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-brand-border bg-white px-2.5 py-1 text-xs font-extrabold text-brand-ink hover:bg-brand-bg"
+                  className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-brand-border bg-white px-2.5 py-1 text-sm font-extrabold text-brand-ink hover:bg-brand-bg"
                   title="Edit detail menu"
                 >
                   <Pencil className="h-3.5 w-3.5" />
@@ -600,7 +600,7 @@ export default function MenusPage() {
                 <button
                   type="button"
                   onClick={() => setDeletingMenu(m)}
-                  className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-extrabold text-red-700 hover:bg-red-100"
+                  className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1 text-sm font-extrabold text-red-700 hover:bg-red-100"
                   title="Hapus menu"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
@@ -612,7 +612,7 @@ export default function MenusPage() {
             {/* Duration & Station Controls */}
             <div className="grid grid-cols-12 gap-2 items-end rounded-xl bg-brand-bg/70 p-3 border border-brand-border">
               <div className="col-span-5">
-                <label className="block text-[11px] font-bold text-brand-muted mb-1">Stasiun</label>
+                <label className="block text-xs font-bold text-brand-muted mb-1">Stasiun</label>
                 <select
                   value={m.station_id}
                   onChange={(e) =>
@@ -620,7 +620,7 @@ export default function MenusPage() {
                       prev.map((x) => (x.id === m.id ? { ...x, station_id: e.target.value } : x))
                     )
                   }
-                  className="w-full min-h-[38px] rounded-lg border border-brand-border bg-white px-2 text-xs font-bold"
+                  className="w-full min-h-[38px] rounded-lg border border-brand-border bg-white px-2 text-sm font-bold"
                 >
                   {stations.map((s) => (
                     <option key={s.id} value={s.id}>
@@ -630,7 +630,7 @@ export default function MenusPage() {
                 </select>
               </div>
               <div className="col-span-2">
-                <label className="block text-[11px] font-bold text-brand-muted mb-1">Masak</label>
+                <label className="block text-xs font-bold text-brand-muted mb-1">Masak</label>
                 <input
                   type="number"
                   min={1}
@@ -645,11 +645,11 @@ export default function MenusPage() {
                       )
                     )
                   }
-                  className="w-full min-h-[38px] rounded-lg border border-brand-border bg-white px-2 text-xs font-bold text-center"
+                  className="w-full min-h-[38px] rounded-lg border border-brand-border bg-white px-2 text-sm font-bold text-center"
                 />
               </div>
               <div className="col-span-2">
-                <label className="block text-[11px] font-bold text-brand-muted mb-1">Buffer</label>
+                <label className="block text-xs font-bold text-brand-muted mb-1">Buffer</label>
                 <input
                   type="number"
                   min={0}
@@ -664,7 +664,7 @@ export default function MenusPage() {
                       )
                     )
                   }
-                  className="w-full min-h-[38px] rounded-lg border border-brand-border bg-white px-2 text-xs font-bold text-center"
+                  className="w-full min-h-[38px] rounded-lg border border-brand-border bg-white px-2 text-sm font-bold text-center"
                 />
               </div>
               <div className="col-span-3">
@@ -672,7 +672,7 @@ export default function MenusPage() {
                   type="button"
                   disabled={savingId === m.id}
                   onClick={() => handleSaveMenu(m)}
-                  className="flex min-h-[38px] w-full items-center justify-center gap-1 rounded-lg bg-brand-ink px-2 text-xs font-extrabold text-brand hover:opacity-90 disabled:opacity-50"
+                  className="flex min-h-[38px] w-full items-center justify-center gap-1 rounded-lg bg-brand-ink px-2 text-sm font-extrabold text-brand hover:opacity-90 disabled:opacity-50"
                 >
                   <Save className="h-3.5 w-3.5" />
                   Simpan
@@ -683,13 +683,13 @@ export default function MenusPage() {
             {/* Daftar Bahan & Satuan Pengukuran */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <h4 className="text-xs font-extrabold uppercase tracking-wide text-brand-muted">
+                <h4 className="text-sm font-extrabold uppercase tracking-wide text-brand-muted">
                   Daftar Bahan per Porsi ({m.ingredients.length} bahan)
                 </h4>
                 <button
                   type="button"
                   onClick={() => openRecipeEditor(m)}
-                  className="inline-flex items-center gap-1 rounded-lg bg-brand/30 px-2.5 py-1 text-xs font-extrabold text-brand-ink hover:bg-brand"
+                  className="inline-flex items-center gap-1 rounded-lg bg-brand/70 px-2.5 py-1 text-sm font-extrabold text-brand-ink hover:bg-brand"
                 >
                   <ChefHat className="h-3.5 w-3.5" />
                   Atur Bahan & Satuan
@@ -697,28 +697,51 @@ export default function MenusPage() {
               </div>
 
               {m.ingredients.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-brand-border p-3 text-xs text-brand-muted">
+                <p className="rounded-xl border border-dashed border-brand-border p-3 text-sm text-brand-muted">
                   Belum ada bahan terdaftar. Klik “Atur Bahan & Satuan” untuk
                   menambahkan.
                 </p>
               ) : (
                 <div className="flex flex-wrap gap-1.5">
-                  {m.ingredients.map((mi) => (
-                    <span
-                      key={mi.id}
-                      className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1 text-xs font-bold ${
-                        mi.is_low_stock
-                          ? 'border-amber-300 bg-amber-50 text-amber-950'
-                          : 'border-brand-border bg-brand-bg text-brand-ink'
-                      }`}
-                    >
-                      {mi.is_low_stock && <AlertTriangle className="h-3 w-3 text-amber-600" />}
-                      <span>{mi.ingredient_name}</span>
-                      <span className="font-black text-brand-dark">
-                        {mi.quantity_per_portion} {mi.unit}
+                  {m.ingredients.map((mi) => {
+                    const isExpRed = mi.expiry_level === 'RED';
+                    const isExpYellow = mi.expiry_level === 'YELLOW';
+                    return (
+                      <span
+                        key={mi.id}
+                        className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1 text-sm font-bold ${
+                          isExpRed
+                            ? 'border-red-400 bg-red-50 text-red-950'
+                            : isExpYellow || mi.is_low_stock
+                              ? 'border-amber-300 bg-amber-50 text-amber-950'
+                              : 'border-brand-border bg-brand-bg text-brand-ink'
+                        }`}
+                      >
+                        {(mi.is_low_stock || isExpRed || isExpYellow) && (
+                          <AlertTriangle
+                            className={`h-3 w-3 ${isExpRed ? 'text-red-600' : 'text-amber-600'}`}
+                          />
+                        )}
+                        <span>{mi.ingredient_name}</span>
+                        <span className="font-black text-brand-dark">
+                          {mi.quantity_per_portion} {mi.unit}
+                        </span>
+                        {(isExpRed || isExpYellow) &&
+                          mi.days_to_expiry !== null &&
+                          mi.days_to_expiry !== undefined && (
+                            <span
+                              className={`ml-1 rounded px-1.5 py-0.5 text-[11px] font-black ${
+                                isExpRed
+                                  ? 'bg-red-600 text-white'
+                                  : 'bg-amber-400 text-amber-950'
+                              }`}
+                            >
+                              {mi.days_to_expiry <= 0 ? 'Exp hari ini' : `Exp ${mi.days_to_expiry}h`}
+                            </span>
+                          )}
                       </span>
-                    </span>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -734,32 +757,32 @@ export default function MenusPage() {
             className="w-full max-w-lg rounded-2xl border border-brand-border bg-white p-6 shadow-2xl space-y-4"
           >
             <div>
-              <h3 className="text-lg font-black text-brand-ink">Edit Menu — {editingMenu.name}</h3>
-              <p className="text-xs text-brand-muted mt-0.5">
+              <h3 className="text-xl font-black text-brand-ink">Edit Menu — {editingMenu.name}</h3>
+              <p className="text-sm text-brand-muted mt-0.5">
                 Kode menu: <code>{editingMenu.code}</code>
               </p>
             </div>
 
             <div className="space-y-3">
               <div>
-                <label className="block text-xs font-bold text-brand-muted mb-1">Nama Menu</label>
+                <label className="block text-sm font-bold text-brand-muted mb-1">Nama Menu</label>
                 <input
                   type="text"
                   required
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
-                  className="w-full min-h-[44px] rounded-xl border border-brand-border px-3 text-sm font-semibold"
+                  className="w-full min-h-[44px] rounded-xl border border-brand-border px-3 text-base font-semibold"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-brand-muted mb-1">
+                <label className="block text-sm font-bold text-brand-muted mb-1">
                   Stasiun Dapur
                 </label>
                 <select
                   value={editStationId}
                   onChange={(e) => setEditStationId(e.target.value)}
-                  className="w-full min-h-[44px] rounded-xl border border-brand-border bg-white px-3 text-sm font-semibold"
+                  className="w-full min-h-[44px] rounded-xl border border-brand-border bg-white px-3 text-base font-semibold"
                 >
                   {stations.map((s) => (
                     <option key={s.id} value={s.id}>
@@ -771,7 +794,7 @@ export default function MenusPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-brand-muted mb-1">
+                  <label className="block text-sm font-bold text-brand-muted mb-1">
                     Durasi Masak (menit)
                   </label>
                   <input
@@ -781,11 +804,11 @@ export default function MenusPage() {
                     required
                     value={editDuration}
                     onChange={(e) => setEditDuration(Number(e.target.value))}
-                    className="w-full min-h-[44px] rounded-xl border border-brand-border px-3 text-sm font-bold"
+                    className="w-full min-h-[44px] rounded-xl border border-brand-border px-3 text-base font-bold"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-brand-muted mb-1">
+                  <label className="block text-sm font-bold text-brand-muted mb-1">
                     Buffer Persiapan (menit)
                   </label>
                   <input
@@ -795,12 +818,12 @@ export default function MenusPage() {
                     required
                     value={editBuffer}
                     onChange={(e) => setEditBuffer(Number(e.target.value))}
-                    className="w-full min-h-[44px] rounded-xl border border-brand-border px-3 text-sm font-bold"
+                    className="w-full min-h-[44px] rounded-xl border border-brand-border px-3 text-base font-bold"
                   />
                 </div>
               </div>
 
-              <label className="flex items-center gap-2.5 rounded-xl border border-brand-border bg-brand-bg/60 p-3 text-xs font-bold text-brand-ink cursor-pointer">
+              <label className="flex items-center gap-2.5 rounded-xl border border-brand-border bg-brand-bg/60 p-3 text-sm font-bold text-brand-ink cursor-pointer">
                 <input
                   type="checkbox"
                   checked={editActive}
@@ -815,14 +838,14 @@ export default function MenusPage() {
               <button
                 type="button"
                 onClick={() => setEditingMenu(null)}
-                className="min-h-[44px] rounded-xl border border-brand-border px-4 text-sm font-bold text-brand-muted"
+                className="min-h-[44px] rounded-xl border border-brand-border px-4 text-base font-bold text-brand-muted"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={savingEditMenu}
-                className="min-h-[44px] rounded-xl bg-brand-ink px-5 text-sm font-extrabold text-brand hover:opacity-90 disabled:opacity-50"
+                className="min-h-[44px] rounded-xl bg-brand-ink px-5 text-base font-extrabold text-brand hover:opacity-90 disabled:opacity-50"
               >
                 {savingEditMenu ? 'Menyimpan...' : 'Simpan Perubahan'}
               </button>
@@ -852,10 +875,10 @@ export default function MenusPage() {
           <div className="w-full max-w-2xl rounded-2xl border border-brand-border bg-white p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h3 className="text-lg font-black text-brand-ink">
+                <h3 className="text-xl font-black text-brand-ink">
                   Atur Bahan & Satuan — {editingRecipeMenu.name}
                 </h3>
-                <p className="text-xs text-brand-muted mt-0.5">
+                <p className="text-sm text-brand-muted mt-0.5">
                   Tentukan daftar bahan resep per porsi beserta satuan pengukurannya (
                   <code>gram</code>, <code>kg</code>, <code>ml</code>, <code>liter</code>,{' '}
                   <code>pcs</code>).
@@ -864,7 +887,7 @@ export default function MenusPage() {
               <button
                 type="button"
                 onClick={addRecipeRow}
-                className="inline-flex min-h-[38px] shrink-0 items-center gap-1 rounded-xl bg-brand px-3 text-xs font-extrabold text-brand-ink hover:bg-brand-dark hover:text-white"
+                className="inline-flex min-h-[38px] shrink-0 items-center gap-1 rounded-xl bg-brand px-3 text-sm font-extrabold text-brand-ink hover:bg-brand-dark hover:text-white"
               >
                 <Plus className="h-4 w-4" /> Tambah Bahan
               </button>
@@ -872,12 +895,12 @@ export default function MenusPage() {
 
             <div className="mt-4 space-y-2.5">
               {recipeRows.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-brand-border p-4 text-center text-xs text-brand-muted">
+                <p className="rounded-xl border border-dashed border-brand-border p-4 text-center text-sm text-brand-muted">
                   Belum ada bahan. Klik “Tambah Bahan”.
                 </p>
               ) : (
                 <>
-                  <div className="grid grid-cols-12 gap-2 px-2.5 text-[11px] font-bold text-brand-muted">
+                  <div className="grid grid-cols-12 gap-2 px-2.5 text-xs font-bold text-brand-muted">
                     <span className="col-span-6">Bahan Makanan</span>
                     <span className="col-span-3 text-center">Kuantitas</span>
                     <span className="col-span-2">Satuan</span>
@@ -893,7 +916,7 @@ export default function MenusPage() {
                         <select
                           value={row.ingredient_id}
                           onChange={(e) => handleSelectModalIngredient(idx, e.target.value)}
-                          className="col-span-6 min-h-[40px] rounded-lg border border-brand-border bg-white px-2 text-xs font-bold"
+                          className="col-span-6 min-h-[40px] rounded-lg border border-brand-border bg-white px-2 text-sm font-bold"
                         >
                           <option value="">-- Pilih bahan makanan --</option>
                           {ingredients.map((ing) => (
@@ -917,7 +940,7 @@ export default function MenusPage() {
                               )
                             )
                           }
-                          className="col-span-3 min-h-[40px] rounded-lg border border-brand-border bg-white px-2 text-center text-xs font-black disabled:bg-slate-100 disabled:text-slate-400"
+                          className="col-span-3 min-h-[40px] rounded-lg border border-brand-border bg-white px-2 text-center text-sm font-black disabled:bg-slate-100 disabled:text-slate-400"
                         />
 
                         <select
@@ -928,7 +951,7 @@ export default function MenusPage() {
                               prev.map((r, i) => (i === idx ? { ...r, unit: e.target.value } : r))
                             )
                           }
-                          className="col-span-2 min-h-[40px] rounded-lg border border-brand-border bg-white px-2 text-xs font-bold disabled:bg-slate-100 disabled:text-slate-400"
+                          className="col-span-2 min-h-[40px] rounded-lg border border-brand-border bg-white px-2 text-sm font-bold disabled:bg-slate-100 disabled:text-slate-400"
                         >
                           <option value="">Satuan</option>
                           {RECIPE_UNITS.map((u) => (
@@ -957,7 +980,7 @@ export default function MenusPage() {
               <button
                 type="button"
                 onClick={() => setEditingRecipeMenu(null)}
-                className="min-h-[44px] rounded-xl border border-brand-border px-4 text-sm font-bold text-brand-muted"
+                className="min-h-[44px] rounded-xl border border-brand-border px-4 text-base font-bold text-brand-muted"
               >
                 Batal
               </button>
@@ -965,7 +988,7 @@ export default function MenusPage() {
                 type="button"
                 disabled={savingRecipe}
                 onClick={saveRecipe}
-                className="min-h-[44px] rounded-xl bg-brand-ink px-5 text-sm font-extrabold text-brand hover:opacity-90 disabled:opacity-50"
+                className="min-h-[44px] rounded-xl bg-brand-ink px-5 text-base font-extrabold text-brand hover:opacity-90 disabled:opacity-50"
               >
                 {savingRecipe ? 'Menyimpan...' : 'Simpan Resep Bahan'}
               </button>

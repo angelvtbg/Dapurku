@@ -21,18 +21,18 @@ export default function HistoryPage() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-2xl font-black text-brand-ink flex items-center gap-2">
+        <h1 className="text-3xl font-black text-brand-ink flex items-center gap-2">
           <History className="h-6 w-6 text-brand-dark" />
           Riwayat Pesanan Selesai &amp; Dibatalkan
         </h1>
-        <p className="text-sm text-brand-muted">
+        <p className="text-base text-brand-muted">
           Catatan pesanan yang telah selesai diantar atau dibatalkan dari sistem reservasi/dapur.
         </p>
       </div>
 
       <div className="overflow-x-auto rounded-2xl border border-brand-border bg-white shadow-sm">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-brand-border bg-brand-bg text-xs uppercase text-brand-muted">
+        <table className="w-full text-left text-base">
+          <thead className="border-b border-brand-border bg-brand-bg text-sm uppercase text-brand-muted">
             <tr>
               <th className="px-4 py-3 font-extrabold">Label Pelanggan</th>
               <th className="px-4 py-3 font-extrabold">Status</th>
@@ -55,14 +55,14 @@ export default function HistoryPage() {
                   <td className="px-4 py-3 font-bold text-brand-ink">
                     {o.customer_label}
                     {o.external_order_id && (
-                      <div className="text-xs font-normal text-brand-muted">
+                      <div className="text-sm font-normal text-brand-muted">
                         {o.external_order_id}
                       </div>
                     )}
                   </td>
                   <td className="px-4 py-3">
                     <span
-                      className={`rounded-full px-2.5 py-0.5 text-xs font-extrabold ${
+                      className={`rounded-full px-2.5 py-0.5 text-sm font-extrabold ${
                         o.status === 'COMPLETED'
                           ? 'bg-emerald-100 text-emerald-800'
                           : 'bg-red-100 text-red-700'
@@ -71,16 +71,16 @@ export default function HistoryPage() {
                       {o.status}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-xs font-bold text-brand-ink">
+                  <td className="px-4 py-3 text-sm font-bold text-brand-ink">
                     {o.stations.join(', ')}
                   </td>
-                  <td className="px-4 py-3 text-xs text-brand-muted">
+                  <td className="px-4 py-3 text-sm text-brand-muted">
                     {o.items.map((i) => `${i.quantity}x ${i.menu_name}`).join(', ')}
                   </td>
-                  <td className="px-4 py-3 text-xs font-bold tabular-nums">
+                  <td className="px-4 py-3 text-sm font-bold tabular-nums">
                     {formatClock(o.arrival_estimate)}
                   </td>
-                  <td className="px-4 py-3 text-xs text-brand-muted tabular-nums">
+                  <td className="px-4 py-3 text-sm text-brand-muted tabular-nums">
                     {formatDateShort(o.completed_at || o.updated_at)}{' '}
                     {formatClock(o.completed_at || o.updated_at)}
                   </td>

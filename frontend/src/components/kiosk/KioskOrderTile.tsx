@@ -69,11 +69,11 @@ export function KioskOrderTile({
     <article className={`rounded-2xl border-2 p-5 shadow-lg ${cardSurface}`}>
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h3 className="text-3xl font-black tracking-tight leading-none">
+          <h3 className="text-4xl font-black tracking-tight leading-none">
             {order.customer_label}
           </h3>
           <p
-            className={`mt-1.5 text-sm font-bold ${
+            className={`mt-1.5 text-base font-bold ${
               darkTheme ? 'text-teal-200/80' : 'text-brand-muted'
             }`}
           >
@@ -85,7 +85,7 @@ export function KioskOrderTile({
           {order.stations.map((st) => (
             <span
               key={st}
-              className={`rounded-lg px-3 py-1 text-sm font-black tracking-wider ${
+              className={`rounded-lg px-3 py-1 text-base font-black tracking-wider ${
                 darkTheme ? 'bg-brand text-brand-ink' : 'bg-brand-ink text-brand'
               }`}
             >
@@ -96,13 +96,13 @@ export function KioskOrderTile({
       </div>
 
       {/* Giant Glanceable Countdown */}
-      <div className={`mt-4 rounded-xl px-4 py-2.5 text-center text-2xl font-black tabular-nums ${badgeClass}`}>
+      <div className={`mt-4 rounded-xl px-4 py-2.5 text-center text-3xl font-black tabular-nums ${badgeClass}`}>
         {countdownLabel}
       </div>
 
       {/* Pause note if paused */}
       {order.status === 'PAUSED' && order.pause_reason && (
-        <p className="mt-2.5 rounded-lg bg-amber-500/20 px-3 py-1.5 text-sm font-bold text-amber-200">
+        <p className="mt-2.5 rounded-lg bg-amber-500/20 px-3 py-1.5 text-base font-bold text-amber-200">
           Jeda: {order.pause_reason}
         </p>
       )}
@@ -114,10 +114,10 @@ export function KioskOrderTile({
         }`}
       >
         {order.items.map((item) => (
-          <li key={item.id} className="text-xl font-bold leading-snug">
+          <li key={item.id} className="text-2xl font-bold leading-snug">
             <div className="flex items-baseline gap-2.5">
               <span
-                className={`inline-block min-w-[40px] rounded-md px-2 py-0.5 text-center text-lg font-black ${
+                className={`inline-block min-w-[40px] rounded-md px-2 py-0.5 text-center text-xl font-black ${
                   darkTheme ? 'bg-white/15 text-brand' : 'bg-brand/30 text-brand-ink'
                 }`}
               >
@@ -130,7 +130,7 @@ export function KioskOrderTile({
                 {item.excluded_ingredient_names.map((name) => (
                   <span
                     key={name}
-                    className={`inline-flex items-center rounded-lg px-2.5 py-0.5 text-sm font-black ${
+                    className={`inline-flex items-center rounded-lg px-2.5 py-0.5 text-base font-black ${
                       darkTheme
                         ? 'bg-amber-400/20 text-amber-300 border border-amber-400/50'
                         : 'bg-red-100 text-red-800 border border-red-300'
@@ -143,7 +143,7 @@ export function KioskOrderTile({
             ) : (
               item.notes && (
                 <p
-                  className={`ml-12 mt-0.5 text-base font-extrabold ${
+                  className={`ml-12 mt-0.5 text-lg font-extrabold ${
                     darkTheme ? 'text-amber-300' : 'text-red-700'
                   }`}
                 >

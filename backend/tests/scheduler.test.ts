@@ -6,7 +6,7 @@ import {
   computePriorityScore,
   sortActiveQueue,
 } from '../src/services/scheduler.service';
-import { calculateWasteLoss } from '../src/services/waste.service';
+import { calculateWasteLoss, classifyExpiryLevel } from '../src/services/waste.service';
 import { maskCustomerLabel } from '../src/utils/masking';
 import { convertUnitQuantity } from '../src/utils/units';
 
@@ -115,5 +115,15 @@ describe('Scheduler & Domain Unit Tests', () => {
     expect(convertUnitQuantity(250, 'ml', 'liter')).toBe(0.25);
     expect(convertUnitQuantity(3, 'pcs', 'pcs')).toBe(3);
     expect(convertUnitQuantity(1.5, 'kg', 'gram')).toBe(1500);
+  });
+
+  it('classifies expiry warning tiers accurately (EXPIRED <0, RED 0..3, YELLOW 4..7, OK >7)', () => {
+    expect(classifyExpiryLevel(-1)).toBe('EXPIRED');
+    expect(classifyExpiryLevel(0)).toBe('RED');
+    expect(classifyExpiryLevel(3)).toBe('RED');
+    expect(classifyExpiryLevel(4)).toBe('YELLOW');
+    expect(classifyExpiryLevel(7)).toBe('YELLOW');
+    expect(classifyExpiryLevel(8)).toBe('OK');
+    expect(classifyExpiryLevel(null)).toBe('OK');
   });
 });

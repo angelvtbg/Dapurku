@@ -17,7 +17,7 @@ export function CountdownBadge({
     return (
       <span
         className={`inline-flex items-center gap-1.5 rounded-lg bg-lime-600/15 font-extrabold text-lime-700 ${
-          large ? 'px-3.5 py-1.5 text-xl' : 'px-2.5 py-1 text-xs'
+          large ? 'px-3.5 py-1.5 text-2xl' : 'px-2.5 py-1 text-sm'
         }`}
       >
         SIAP DIANTAR
@@ -29,7 +29,7 @@ export function CountdownBadge({
     return (
       <span
         className={`inline-flex items-center gap-1.5 rounded-lg bg-slate-200 font-extrabold text-slate-700 ${
-          large ? 'px-3.5 py-1.5 text-xl' : 'px-2.5 py-1 text-xs'
+          large ? 'px-3.5 py-1.5 text-2xl' : 'px-2.5 py-1 text-sm'
         }`}
       >
         DIJEDA
@@ -49,7 +49,7 @@ export function CountdownBadge({
           late
             ? 'bg-red-600 text-white'
             : 'bg-amber-500/20 text-amber-900 border border-amber-400/50'
-        } ${large ? 'px-4 py-1.5 text-2xl' : 'px-2.5 py-1 text-sm'}`}
+        } ${large ? 'px-4 py-1.5 text-3xl' : 'px-2.5 py-1 text-base'}`}
       >
         <Clock className={large ? 'h-5 w-5' : 'h-3.5 w-3.5'} />
         <span>{late ? `LEWAT ${formatCountdownMMSS(remainingSec)}` : `SISA ${formatCountdownMMSS(remainingSec)}`}</span>
@@ -71,7 +71,7 @@ export function CountdownBadge({
           : near
             ? 'bg-amber-500 text-white'
             : 'bg-brand/30 text-brand-ink'
-      } ${large ? 'px-4 py-1.5 text-2xl' : 'px-2.5 py-1 text-sm'}`}
+      } ${large ? 'px-4 py-1.5 text-3xl' : 'px-2.5 py-1 text-base'}`}
     >
       <Clock className={large ? 'h-5 w-5' : 'h-3.5 w-3.5'} />
       <span>

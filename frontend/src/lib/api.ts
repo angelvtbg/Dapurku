@@ -340,7 +340,8 @@ export const api = {
     apiFetch<BottleneckResponse>(`/api/analytics/bottlenecks?days=${days}`, { kioskReadOnly }),
 
   // Settings
-  getSettings: () => apiFetch<{ settings: Record<string, string> }>('/api/settings'),
+  getSettings: (kioskReadOnly = false) =>
+    apiFetch<{ settings: Record<string, string> }>('/api/settings', { kioskReadOnly }),
 
   updateSettings: (payload: Record<string, string | number | boolean>) =>
     apiFetch<{ settings: Record<string, string> }>('/api/settings', {

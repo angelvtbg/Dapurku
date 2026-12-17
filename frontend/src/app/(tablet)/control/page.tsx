@@ -3,6 +3,7 @@
 import { Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { ConnectionStatus } from '@/components/kitchen/ConnectionStatus';
+import { ExpiryAlertBanner } from '@/components/kitchen/ExpiryAlertBanner';
 import { StationFilterBar } from '@/components/kitchen/StationFilterBar';
 import { StockAlertBanner } from '@/components/kitchen/StockAlertBanner';
 import { CreateOrderDialog } from '@/components/orders/CreateOrderDialog';
@@ -13,6 +14,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { WasteEntryDialog } from '@/components/waste/WasteEntryDialog';
 import { useRealtimeSync } from '@/hooks/useRealtimeSync';
 import { api } from '@/lib/api';
+import { loadDisplayPrefs, playOrderChime } from '@/lib/displayPrefs';
 import { formatClockWithSeconds } from '@/lib/format';
 import { Ingredient, KitchenStation, MenuItem, Order } from '@/types';
 
@@ -71,6 +73,9 @@ export default function TabletControlPage() {
   const { connected } = useRealtimeSync(
     useCallback(
       (msg) => {
+        if (msg.type === 'order.created' && loadDisplayPrefs().soundAlert) {
+          playOrderChime();
+        }
         if (
           msg.type.startsWith('order.') ||
           msg.type === 'schedule.recalculated' ||
@@ -161,7 +166,7 @@ export default function TabletControlPage() {
         />
 
         <div className="flex flex-wrap items-center gap-2">
-          <span className="tabular-nums rounded-xl bg-brand-bg border border-brand-border px-3 py-2 text-sm font-black text-brand-ink">
+          <span className="tabular-nums rounded-xl bg-brand-bg border border-brand-border px-3 py-2 text-base font-black text-brand-ink">
             {formatClockWithSeconds(new Date(nowMs))}
           </span>
           <ConnectionStatus connected={connected} />
@@ -169,7 +174,7 @@ export default function TabletControlPage() {
           <button
             type="button"
             onClick={() => setShowWasteDialog(true)}
-            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3.5 text-xs font-extrabold text-red-700 hover:bg-red-100"
+            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3.5 text-sm font-extrabold text-red-700 hover:bg-red-100"
           >
             <Trash2 className="h-4 w-4" />
             Catat Waste
@@ -178,7 +183,7 @@ export default function TabletControlPage() {
           <button
             type="button"
             onClick={() => setShowCreateOrder(true)}
-            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-brand px-4 text-xs font-extrabold text-brand-ink shadow-sm hover:bg-brand-dark hover:text-white"
+            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-brand px-4 text-sm font-extrabold text-brand-ink shadow-sm hover:bg-brand-dark hover:text-white"
           >
             <Plus className="h-4 w-4" />
             Pesanan Baru
@@ -195,19 +200,25 @@ export default function TabletControlPage() {
         </div>
       </div>
 
-      {/* Critical Stock Banner */}
+      {/* Critical Stock & Expiry Banners */}
       <StockAlertBanner lowStockItems={lowStockItems} />
+      <ExpiryAlertBanner
+        ingredients={ingredients}
+        compact
+        actionHref="/waste"
+        actionLabel="Cek Kedaluwarsa"
+      />
 
       {/* Toast Feedback */}
       {toast && (
-        <div className="rounded-xl bg-brand-ink px-4 py-2.5 text-sm font-bold text-brand shadow-md">
+        <div className="rounded-xl bg-brand-ink px-4 py-2.5 text-base font-bold text-brand shadow-md">
           {toast}
         </div>
       )}
 
       {/* Main 3-Column KDS Board */}
       {loading ? (
-        <div className="rounded-2xl border border-brand-border bg-white p-10 text-center text-sm font-bold text-brand-muted">
+        <div className="rounded-2xl border border-brand-border bg-white p-10 text-center text-base font-bold text-brand-muted">
           Memuat antrean dapur dari server lokal...
         </div>
       ) : (
@@ -219,7 +230,7 @@ export default function TabletControlPage() {
             badgeClass="bg-brand-ink text-brand"
           >
             {queueOrders.length === 0 ? (
-              <p className="py-8 text-center text-sm font-semibold text-brand-muted">
+              <p className="py-8 text-center text-base font-semibold text-brand-muted">
                 Tidak ada pesanan menunggu.
               </p>
             ) : (
@@ -247,7 +258,7 @@ export default function TabletControlPage() {
             badgeClass="bg-amber-600 text-white"
           >
             {cookingOrders.length === 0 ? (
-              <p className="py-8 text-center text-sm font-semibold text-brand-muted">
+              <p className="py-8 text-center text-base font-semibold text-brand-muted">
                 Belum ada pesanan yang sedang dimasak.
               </p>
             ) : (
@@ -275,7 +286,7 @@ export default function TabletControlPage() {
             badgeClass="bg-lime-700 text-white"
           >
             {readyOrders.length === 0 ? (
-              <p className="py-8 text-center text-sm font-semibold text-brand-muted">
+              <p className="py-8 text-center text-base font-semibold text-brand-muted">
                 Belum ada pesanan siap antar.
               </p>
             ) : (
@@ -301,7 +312,7 @@ export default function TabletControlPage() {
       {/* Paused Orders Section */}
       {pausedOrders.length > 0 && (
         <section className="space-y-3 rounded-2xl border border-slate-300 bg-slate-100/80 p-4">
-          <h2 className="text-sm font-extrabold uppercase tracking-wide text-slate-700">
+          <h2 className="text-base font-extrabold uppercase tracking-wide text-slate-700">
             Pesanan Dijeda ({pausedOrders.length}) — Tidak Masuk Antrean Aktif
           </h2>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">

@@ -305,8 +305,8 @@ export function CreateOrderDialog({
       <div className="w-full max-w-3xl rounded-2xl border border-brand-border bg-white p-6 shadow-2xl max-h-[92vh] overflow-y-auto">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h3 className="text-lg font-extrabold text-brand-ink">Tambah Pesanan Baru</h3>
-            <p className="text-xs text-brand-muted mt-0.5">
+            <h3 className="text-xl font-extrabold text-brand-ink">Tambah Pesanan Baru</h3>
+            <p className="text-sm text-brand-muted mt-0.5">
               Cari dan tambahkan menu ke daftar pesanan, lalu centang bahan jika tamu ingin
               mengecualikan bahan tertentu (misal <em>Tanpa Bakso Sapi</em>).
             </p>
@@ -325,7 +325,7 @@ export function CreateOrderDialog({
           {/* Guest & Arrival Info */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-bold text-brand-muted mb-1">
+              <label className="block text-sm font-bold text-brand-muted mb-1">
                 Label Meja / Antrean
               </label>
               <input
@@ -333,13 +333,13 @@ export function CreateOrderDialog({
                 value={customerLabel}
                 onChange={(e) => setCustomerLabel(e.target.value)}
                 required
-                className="w-full min-h-[44px] rounded-xl border border-brand-border px-3 text-sm font-semibold"
+                className="w-full min-h-[44px] rounded-xl border border-brand-border px-3 text-base font-semibold"
                 placeholder="Contoh: Meja 15 / Walk-In #20"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-brand-muted mb-1">
+              <label className="block text-sm font-bold text-brand-muted mb-1">
                 Sumber Pesanan
               </label>
               <select
@@ -352,7 +352,7 @@ export function CreateOrderDialog({
                   }
                 }}
                 required
-                className="w-full min-h-[44px] rounded-xl border border-brand-border bg-white px-3 text-sm font-semibold"
+                className="w-full min-h-[44px] rounded-xl border border-brand-border bg-white px-3 text-base font-semibold"
               >
                 <option value="">-- Pilih sumber pesanan --</option>
                 <option value="RESERVATION">Reservasi (Terjadwal)</option>
@@ -364,7 +364,7 @@ export function CreateOrderDialog({
 
           {source === 'RESERVATION' && (
             <div>
-              <label className="block text-xs font-bold text-brand-muted mb-1">
+              <label className="block text-sm font-bold text-brand-muted mb-1">
                 Estimasi Tamu Tiba dalam (menit dari sekarang):{' '}
                 <span className="text-brand-ink font-extrabold">
                   {minutesAhead > 0 ? `${minutesAhead} menit` : 'Belum diatur (geser min. 5 mnt)'}
@@ -384,7 +384,7 @@ export function CreateOrderDialog({
           {/* Menu Search & Picker Section */}
           <section className="rounded-2xl border border-brand-border bg-brand-bg/60 p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className="text-xs font-extrabold uppercase tracking-wide text-brand-ink">
+              <label className="text-sm font-extrabold uppercase tracking-wide text-brand-ink">
                 Cari & Pilih Menu
               </label>
               <div className="flex flex-wrap gap-1.5">
@@ -393,7 +393,7 @@ export function CreateOrderDialog({
                     key={st}
                     type="button"
                     onClick={() => setStationFilter(st)}
-                    className={`rounded-lg px-2.5 py-1 text-[11px] font-extrabold transition ${
+                    className={`rounded-lg px-2.5 py-1 text-xs font-extrabold transition ${
                       stationFilter === st
                         ? 'bg-brand-ink text-brand'
                         : 'bg-white text-brand-muted border border-brand-border hover:text-brand-ink'
@@ -412,7 +412,7 @@ export function CreateOrderDialog({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Ketik nama menu, stasiun, atau bahan (mis. Nasi Goreng, Grill, Bakso)..."
-                className="w-full min-h-[44px] rounded-xl border border-brand-border bg-white pl-10 pr-9 text-sm font-semibold text-brand-ink focus:border-brand-dark focus:outline-none"
+                className="w-full min-h-[44px] rounded-xl border border-brand-border bg-white pl-10 pr-9 text-base font-semibold text-brand-ink focus:border-brand-dark focus:outline-none"
               />
               {searchQuery && (
                 <button
@@ -428,7 +428,7 @@ export function CreateOrderDialog({
 
             <div className="grid max-h-52 grid-cols-1 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
               {filteredMenus.length === 0 ? (
-                <p className="col-span-full py-4 text-center text-xs font-semibold text-brand-muted">
+                <p className="col-span-full py-4 text-center text-sm font-semibold text-brand-muted">
                   Menu “{searchQuery}” tidak ditemukan.
                 </p>
               ) : (
@@ -439,12 +439,12 @@ export function CreateOrderDialog({
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <span className="rounded bg-brand-ink px-1.5 py-0.5 text-[10px] font-extrabold text-brand">
+                        <span className="rounded bg-brand-ink px-1.5 py-0.5 text-[11px] font-extrabold text-brand">
                           {menu.station_code}
                         </span>
-                        <p className="truncate text-sm font-extrabold text-brand-ink">{menu.name}</p>
+                        <p className="truncate text-base font-extrabold text-brand-ink">{menu.name}</p>
                       </div>
-                      <p className="mt-0.5 text-[11px] font-semibold text-brand-muted">
+                      <p className="mt-0.5 text-xs font-semibold text-brand-muted">
                         Est. {menu.standard_duration_minutes} mnt
                         {menu.estimated_portions_available !== null
                           ? ` · Stok ~${menu.estimated_portions_available} porsi`
@@ -454,7 +454,7 @@ export function CreateOrderDialog({
                     <button
                       type="button"
                       onClick={() => addMenuToOrder(menu)}
-                      className="inline-flex min-h-[38px] shrink-0 items-center gap-1 rounded-xl bg-brand px-3 text-xs font-extrabold text-brand-ink hover:bg-brand-dark hover:text-white active:scale-95"
+                      className="inline-flex min-h-[38px] shrink-0 items-center gap-1 rounded-xl bg-brand px-3 text-sm font-extrabold text-brand-ink hover:bg-brand-dark hover:text-white active:scale-95"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       Tambah
@@ -468,12 +468,12 @@ export function CreateOrderDialog({
           {/* Selected Order Items + Ingredient Exclusions Checklist */}
           <section className="space-y-3">
             <div className="flex items-center justify-between">
-              <label className="text-xs font-extrabold uppercase tracking-wide text-brand-ink flex items-center gap-1.5">
+              <label className="text-sm font-extrabold uppercase tracking-wide text-brand-ink flex items-center gap-1.5">
                 <ShoppingBag className="h-4 w-4 text-brand-dark" />
                 Daftar Pesanan Dipilih ({items.length} item)
               </label>
               {items.length > 0 && (
-                <span className="text-[11px] font-bold text-brand-muted">
+                <span className="text-xs font-bold text-brand-muted">
                   Total {items.reduce((sum, i) => sum + i.quantity, 0)} porsi
                 </span>
               )}
@@ -481,10 +481,10 @@ export function CreateOrderDialog({
 
             {items.length === 0 ? (
               <div className="rounded-2xl border-2 border-dashed border-brand-border bg-brand-bg/40 px-4 py-8 text-center">
-                <p className="text-sm font-bold text-brand-muted">
+                <p className="text-base font-bold text-brand-muted">
                   Belum ada menu di daftar pesanan.
                 </p>
-                <p className="mt-1 text-xs text-brand-muted">
+                <p className="mt-1 text-sm text-brand-muted">
                   Cari menu di atas lalu klik tombol <strong>+ Tambah</strong> untuk memasukkannya
                   ke pesanan.
                 </p>
@@ -502,10 +502,10 @@ export function CreateOrderDialog({
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <span className="rounded-lg bg-brand-ink px-2 py-0.5 text-[11px] font-extrabold text-brand">
+                        <span className="rounded-lg bg-brand-ink px-2 py-0.5 text-xs font-extrabold text-brand">
                           {selectedMenu.station_code}
                         </span>
-                        <h4 className="text-sm font-black text-brand-ink">{selectedMenu.name}</h4>
+                        <h4 className="text-base font-black text-brand-ink">{selectedMenu.name}</h4>
                       </div>
 
                       <div className="flex items-center gap-2">
@@ -518,7 +518,7 @@ export function CreateOrderDialog({
                           >
                             <Minus className="h-3.5 w-3.5" />
                           </button>
-                          <span className="min-w-[32px] text-center text-sm font-black tabular-nums">
+                          <span className="min-w-[32px] text-center text-base font-black tabular-nums">
                             {row.quantity}
                           </span>
                           <button
@@ -545,18 +545,18 @@ export function CreateOrderDialog({
                     {/* Checklist Options Derived Directly From Menu Ingredients */}
                     <div className="rounded-xl border border-brand-border bg-white p-3">
                       <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                        <span className="text-[11px] font-extrabold uppercase tracking-wide text-brand-muted">
+                        <span className="text-xs font-extrabold uppercase tracking-wide text-brand-muted">
                           Opsi Catatan (Centang bahan yang TIDAK dipakai):
                         </span>
                         {row.excluded_ingredient_ids.length > 0 && (
-                          <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-[11px] font-extrabold text-red-700">
+                          <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-extrabold text-red-700">
                             {row.excluded_ingredient_ids.length} bahan dikecualikan
                           </span>
                         )}
                       </div>
 
                       {recipeIngredients.length === 0 ? (
-                        <p className="text-xs text-brand-muted">
+                        <p className="text-sm text-brand-muted">
                           Menu ini belum memiliki daftar bahan resep.
                         </p>
                       ) : (
@@ -570,7 +570,7 @@ export function CreateOrderDialog({
                                 onClick={() =>
                                   toggleExcludedIngredient(row.key, ing.ingredient_id)
                                 }
-                                className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-extrabold transition ${
+                                className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-sm font-extrabold transition ${
                                   checked
                                     ? 'border-red-500 bg-red-600 text-white shadow-sm'
                                     : 'border-brand-border bg-brand-bg text-brand-ink hover:border-brand-dark'
@@ -583,7 +583,7 @@ export function CreateOrderDialog({
                                 )}
                                 <span>Tanpa {ing.ingredient_name}</span>
                                 <span
-                                  className={`text-[10px] font-bold ${
+                                  className={`text-[11px] font-bold ${
                                     checked ? 'text-red-100' : 'text-brand-muted'
                                   }`}
                                 >
@@ -605,14 +605,14 @@ export function CreateOrderDialog({
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[46px] rounded-xl border border-brand-border px-4 text-sm font-bold text-brand-muted"
+              className="min-h-[46px] rounded-xl border border-brand-border px-4 text-base font-bold text-brand-muted"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={submitting || !canSubmit}
-              className="min-h-[46px] rounded-xl bg-brand px-5 text-sm font-extrabold text-brand-ink hover:bg-brand-dark hover:text-white disabled:opacity-40 disabled:cursor-not-allowed"
+              className="min-h-[46px] rounded-xl bg-brand px-5 text-base font-extrabold text-brand-ink hover:bg-brand-dark hover:text-white disabled:opacity-40 disabled:cursor-not-allowed"
             >
               {submitting
                 ? 'Menyimpan...'

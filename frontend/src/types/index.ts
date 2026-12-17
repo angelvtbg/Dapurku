@@ -18,6 +18,7 @@ export type OrderSource = 'RESERVATION' | 'WALK_IN' | 'MANUAL';
 export type WasteReason = 'SPOILED' | 'EXPIRED' | 'COOKING_FAILED' | 'OTHER';
 export type POStatus = 'DRAFT' | 'REVIEWED' | 'APPROVED' | 'ORDERED' | 'RECEIVED' | 'CANCELLED';
 export type StockMovementType = 'ORDER_COMPLETED' | 'FOOD_WASTE' | 'PO_RECEIVED' | 'MANUAL_ADJUST';
+export type ExpiryAlertLevel = 'EXPIRED' | 'RED' | 'YELLOW' | 'OK';
 
 export interface AuthUser {
   id: string;
@@ -48,6 +49,8 @@ export interface MenuIngredient {
   unit_cost: number;
   is_low_stock: boolean;
   is_removable: boolean;
+  days_to_expiry?: number | null;
+  expiry_level?: ExpiryAlertLevel;
 }
 
 export interface MenuItem {
@@ -151,6 +154,7 @@ export interface Ingredient {
   supplier_lead_time_days: number | null;
   is_low_stock: boolean;
   days_to_expiry: number | null;
+  expiry_level: ExpiryAlertLevel;
   is_expiring_soon: boolean;
   used_in_menus: IngredientMenuUsage[];
 }
@@ -230,6 +234,8 @@ export interface FoodWasteReport {
     total_loss_amount: number;
     total_incidents: number;
     expiring_soon_count: number;
+    expiring_red_count: number;
+    expiring_yellow_count: number;
   };
   by_reason: {
     reason: WasteReason;
@@ -258,6 +264,7 @@ export interface FoodWasteReport {
     potential_loss: number;
     nearest_expiry_date: string;
     days_left: number;
+    expiry_level: ExpiryAlertLevel;
   }[];
   recommendations: {
     ingredient_id: string;
@@ -301,15 +308,34 @@ export interface HourlyPrepMetric {
   is_bottleneck: boolean;
 }
 
+export interface MenuPrepAnalyticsItem {
+  menu_id: string;
+  menu_code: string;
+  menu_name: string;
+  station_id: string;
+  station_code: string;
+  station_name: string;
+  standard_duration_minutes: number;
+  prep_buffer_minutes: number;
+  target_total_minutes: number;
+  completed_orders_count: number;
+  total_portions: number;
+  avg_prep_minutes: number;
+  deviation_pct: number;
+  is_bottleneck: boolean;
+}
+
 export interface PrepTimeAnalytics {
   period_days: number;
   summary: {
     total_completed_orders: number;
     overall_avg_prep_minutes: number;
     active_bottleneck_stations: number;
+    bottleneck_threshold_pct?: number;
   };
   stations: StationAnalyticsItem[];
   hourly: HourlyPrepMetric[];
+  menus: MenuPrepAnalyticsItem[];
 }
 
 export interface BottleneckSlot {

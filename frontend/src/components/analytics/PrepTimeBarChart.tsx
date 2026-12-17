@@ -16,20 +16,20 @@ export function PrepTimeBarChart({ stations }: { stations: StationAnalyticsItem[
 
         return (
           <div key={st.station_id} className="space-y-1.5">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-base">
               <div className="flex items-center gap-2">
-                <span className="rounded-lg bg-brand-ink px-2.5 py-0.5 text-xs font-extrabold text-brand">
+                <span className="rounded-lg bg-brand-ink px-2.5 py-0.5 text-sm font-extrabold text-brand">
                   {st.station_code}
                 </span>
                 <span className="font-bold text-brand-ink">{st.station_name}</span>
                 {st.is_bottleneck && (
-                  <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-[11px] font-extrabold text-red-700">
+                  <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-extrabold text-red-700">
                     BOTTLENECK (+{st.deviation_pct}%)
                   </span>
                 )}
               </div>
-              <div className="text-xs font-bold text-brand-muted tabular-nums">
-                Aktual <span className="text-brand-ink text-sm">{st.avg_prep_minutes} mnt</span> /
+              <div className="text-sm font-bold text-brand-muted tabular-nums">
+                Aktual <span className="text-brand-ink text-base">{st.avg_prep_minutes} mnt</span> /
                 Target {st.target_prep_minutes} mnt · P90 {st.peak_p90_minutes} mnt ({st.total_orders}{' '}
                 pesanan)
               </div>
@@ -56,7 +56,7 @@ export function PrepTimeBarChart({ stations }: { stations: StationAnalyticsItem[
           </div>
         );
       })}
-      <p className="text-xs text-brand-muted">
+      <p className="text-sm text-brand-muted">
         Garis vertikal gelap menandakan batas waktu target standar stasiun; batang merah menandakan
         rata-rata melampaui ambang bottleneck (&gt;125% target).
       </p>

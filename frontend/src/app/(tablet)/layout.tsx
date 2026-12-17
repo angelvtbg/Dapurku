@@ -35,13 +35,18 @@ export default function TabletLayout({ children }: { children: React.ReactNode }
   const pathname = usePathname();
   const { user } = useAuth(true);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [kitchenName, setKitchenName] = useState('DAPURKU');
 
   const loadUnread = useCallback(async () => {
     try {
-      const [notifRes, ingRes] = await Promise.all([
+      const [notifRes, ingRes, setRes] = await Promise.all([
         api.getPurchasingNotifications(50),
         api.getIngredients(),
+        api.getSettings(),
       ]);
+      if (setRes.settings?.kitchen_name) {
+        setKitchenName(setRes.settings.kitchen_name);
+      }
       const lowStockIds = new Set(
         ingRes.ingredients.filter((i) => i.is_low_stock).map((i) => i.id)
       );
@@ -72,7 +77,8 @@ export default function TabletLayout({ children }: { children: React.ReactNode }
       ev.type === 'stock.updated' ||
       ev.type === 'stock.low_alert' ||
       ev.type === 'purchase_order.draft_created' ||
-      ev.type === 'waste.recorded'
+      ev.type === 'waste.recorded' ||
+      ev.type === 'settings.updated'
     ) {
       loadUnread();
     }
@@ -89,8 +95,10 @@ export default function TabletLayout({ children }: { children: React.ReactNode }
                 <ChefHat className="h-5 w-5" />
               </div>
               <div>
-                <span className="text-lg font-black tracking-tight text-brand-ink">DAPURKU</span>
-                <span className="ml-2 hidden sm:inline-block rounded-md bg-brand/30 px-2 py-0.5 text-[11px] font-extrabold text-brand-ink">
+                <span className="text-xl font-black tracking-tight text-brand-ink">
+                  {kitchenName}
+                </span>
+                <span className="ml-2 hidden sm:inline-block rounded-md bg-brand/30 px-2 py-0.5 text-xs font-extrabold text-brand-ink">
                   Interactive Control View
                 </span>
               </div>
@@ -102,13 +110,13 @@ export default function TabletLayout({ children }: { children: React.ReactNode }
 
             <Link
               href="/replenishment"
-              className="relative inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-brand-border bg-white px-3 text-xs font-bold text-brand-ink hover:bg-brand-bg"
+              className="relative inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-brand-border bg-white px-3 text-sm font-bold text-brand-ink hover:bg-brand-bg"
               title="Notifikasi Stok Kritis untuk Staf Purchasing"
             >
               <Bell className="h-4 w-4 text-amber-600" />
               <span className="hidden md:inline">Alert Purchasing</span>
               {unreadCount > 0 && (
-                <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-red-600 px-1.5 text-[11px] font-extrabold text-white">
+                <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-red-600 px-1.5 text-xs font-extrabold text-white">
                   {unreadCount}
                 </span>
               )}
@@ -116,7 +124,7 @@ export default function TabletLayout({ children }: { children: React.ReactNode }
 
             <Link
               href="/login"
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-brand-ink px-3 text-xs font-bold text-brand hover:opacity-90"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-brand-ink px-3 text-sm font-bold text-brand hover:opacity-90"
             >
               <LogIn className="h-3.5 w-3.5" />
               <span>{user ? ROLE_LABELS[user.role] : 'Login'}</span>
@@ -138,7 +146,7 @@ export default function TabletLayout({ children }: { children: React.ReactNode }
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex min-h-[52px] min-w-[82px] flex-1 flex-col items-center justify-center gap-1 rounded-xl px-2 py-1 text-xs font-extrabold transition ${
+                className={`flex min-h-[52px] min-w-[82px] flex-1 flex-col items-center justify-center gap-1 rounded-xl px-2 py-1 text-sm font-extrabold transition ${
                   active
                     ? 'bg-brand text-brand-ink shadow-sm'
                     : 'text-brand-muted hover:bg-brand-bg hover:text-brand-ink'

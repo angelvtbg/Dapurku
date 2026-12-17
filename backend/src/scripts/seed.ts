@@ -557,40 +557,7 @@ async function seed() {
     ]
   );
 
-  // 10. Hourly Station Prep Metrics (highlights realistic Grill lunch/dinner bottlenecks!)
-  const metricsSeed: [string, string, number, number, number, number, number][] = [
-    ['st-grill', todayStr, 11, 8, 720, 840, 0],
-    ['st-grill', todayStr, 12, 16, 1140, 1380, 1],
-    ['st-grill', todayStr, 13, 14, 1020, 1200, 1],
-    ['st-grill', todayStr, 14, 6, 750, 860, 0],
-    ['st-grill', todayStr, 18, 15, 1080, 1290, 1],
-    ['st-grill', todayStr, 19, 18, 1200, 1440, 1],
-    ['st-wok', todayStr, 11, 10, 450, 540, 0],
-    ['st-wok', todayStr, 12, 22, 660, 780, 1],
-    ['st-wok', todayStr, 13, 18, 540, 650, 0],
-    ['st-wok', todayStr, 14, 9, 460, 520, 0],
-    ['st-wok', todayStr, 18, 17, 560, 680, 0],
-    ['st-wok', todayStr, 19, 20, 630, 750, 1],
-    ['st-fryer', todayStr, 11, 7, 360, 420, 0],
-    ['st-fryer', todayStr, 12, 15, 450, 520, 0],
-    ['st-fryer', todayStr, 13, 11, 410, 480, 0],
-    ['st-fryer', todayStr, 18, 13, 440, 510, 0],
-    ['st-fryer', todayStr, 19, 14, 480, 560, 0],
-    ['st-bar', todayStr, 11, 14, 190, 240, 0],
-    ['st-bar', todayStr, 12, 28, 260, 320, 0],
-    ['st-bar', todayStr, 13, 21, 230, 290, 0],
-    ['st-bar', todayStr, 18, 22, 240, 300, 0],
-    ['st-bar', todayStr, 19, 26, 270, 330, 0],
-  ];
-
-  for (const [stId, dt, hour, cnt, avgSec, p90Sec, bn] of metricsSeed) {
-    await executeSql(
-      `INSERT INTO station_prep_metrics
-        (id, station_id, metric_date, hour_bucket, completed_orders_count, avg_prep_seconds, p90_prep_seconds, is_bottleneck)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      [uuidv4(), stId, dt, hour, cnt, avgSec, p90Sec, bn]
-    );
-  }
+  // 10. Station Prep Metrics (populated dynamically from real READY/COMPLETED orders)
 
   // 11. Kitchen Settings
   const settings = [

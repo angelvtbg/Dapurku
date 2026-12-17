@@ -11,7 +11,7 @@ export function ConnectionStatus({
 }) {
   return (
     <div
-      className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-bold tracking-wide ${
+      className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-bold tracking-wide ${
         connected
           ? dark
             ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'

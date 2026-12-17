@@ -44,14 +44,14 @@ export default function FoodWasteReportPage() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <span className="inline-block rounded-full bg-amber-100 px-3 py-0.5 text-xs font-extrabold text-amber-900">
+          <span className="inline-block rounded-full bg-amber-100 px-3 py-0.5 text-sm font-extrabold text-amber-900">
             Stakeholder: Owner &amp; Finance
           </span>
-          <h1 className="mt-1 text-2xl font-black text-brand-ink flex items-center gap-2">
+          <h1 className="mt-1 text-3xl font-black text-brand-ink flex items-center gap-2">
             <Trash2 className="h-6 w-6 text-red-600" />
             Food Waste &amp; Expiry Loss Report
           </h1>
-          <p className="text-sm text-brand-muted">
+          <p className="text-base text-brand-muted">
             Catat bahan baku yang terbuang karena busuk, kedaluwarsa, atau gagal masak beserta
             nominal kerugian food cost untuk menyesuaikan porsi pembelian minggu berikutnya.
           </p>
@@ -64,7 +64,7 @@ export default function FoodWasteReportPage() {
                 key={d}
                 type="button"
                 onClick={() => setDays(d)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-extrabold ${
+                className={`rounded-lg px-3 py-1.5 text-sm font-extrabold ${
                   days === d ? 'bg-brand text-brand-ink' : 'text-brand-muted'
                 }`}
               >
@@ -75,7 +75,7 @@ export default function FoodWasteReportPage() {
           <button
             type="button"
             onClick={() => setShowDialog(true)}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-red-600 px-4 text-sm font-extrabold text-white shadow-sm hover:bg-red-700"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-red-600 px-4 text-base font-extrabold text-white shadow-sm hover:bg-red-700"
           >
             <Plus className="h-4 w-4" />
             Catat Pemborosan Bahan
@@ -84,7 +84,7 @@ export default function FoodWasteReportPage() {
       </div>
 
       {toast && (
-        <div className="rounded-xl bg-brand-ink px-4 py-2.5 text-sm font-bold text-brand">
+        <div className="rounded-xl bg-brand-ink px-4 py-2.5 text-base font-bold text-brand">
           {toast}
         </div>
       )}
@@ -94,26 +94,33 @@ export default function FoodWasteReportPage() {
         <>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <div className="rounded-2xl border border-red-200 bg-white p-5 shadow-sm">
-              <p className="text-xs font-extrabold uppercase text-red-700">
+              <p className="text-sm font-extrabold uppercase text-red-700">
                 Total Kerugian Food Cost ({days} Hari)
               </p>
-              <p className="mt-2 text-3xl font-black text-red-700 tabular-nums">
+              <p className="mt-2 text-4xl font-black text-red-700 tabular-nums">
                 {formatRupiah(report.summary.total_loss_amount)}
               </p>
-              <p className="mt-1 text-xs text-brand-muted">
+              <p className="mt-1 text-sm text-brand-muted">
                 Dari {report.summary.total_incidents} kejadian bahan terbuang tercatat
               </p>
             </div>
 
             <div className="rounded-2xl border border-amber-200 bg-white p-5 shadow-sm">
-              <p className="text-xs font-extrabold uppercase text-amber-800">
-                Bahan Mendekati Kedaluwarsa (&le; 3 Hari)
+              <p className="text-sm font-extrabold uppercase text-amber-800">
+                Bahan Mendekati Kedaluwarsa (&le; 7 Hari)
               </p>
-              <p className="mt-2 text-3xl font-black text-amber-700 tabular-nums">
+              <p className="mt-2 text-4xl font-black text-amber-700 tabular-nums">
                 {report.summary.expiring_soon_count} Bahan
               </p>
-              <p className="mt-1 text-xs text-brand-muted">
-                Potensi kerugian risiko:{' '}
+              <p className="mt-1 text-sm text-brand-muted">
+                <span className="font-extrabold text-red-700">
+                  Merah &le;3h: {report.summary.expiring_red_count}
+                </span>{' '}
+                ·{' '}
+                <span className="font-extrabold text-amber-700">
+                  Kuning 4–7h: {report.summary.expiring_yellow_count}
+                </span>{' '}
+                · Risiko:{' '}
                 <strong className="text-amber-900">
                   {formatRupiah(
                     report.expiring_soon.reduce((s, e) => s + e.potential_loss, 0)
@@ -123,15 +130,15 @@ export default function FoodWasteReportPage() {
             </div>
 
             <div className="rounded-2xl border border-brand-border bg-white p-5 shadow-sm">
-              <p className="text-xs font-extrabold uppercase text-brand-muted">
+              <p className="text-sm font-extrabold uppercase text-brand-muted">
                 Penyebab Kerugian Terbesar
               </p>
-              <p className="mt-2 text-2xl font-black text-brand-ink">
+              <p className="mt-2 text-3xl font-black text-brand-ink">
                 {report.by_reason[0]
                   ? WASTE_REASON_LABELS[report.by_reason[0].reason]
                   : 'Belum ada data'}
               </p>
-              <p className="mt-1 text-xs text-brand-muted">
+              <p className="mt-1 text-sm text-brand-muted">
                 {report.by_reason[0]
                   ? `${report.by_reason[0].share_pct}% dari total kerugian (${formatRupiah(
                       report.by_reason[0].total_loss
@@ -146,14 +153,14 @@ export default function FoodWasteReportPage() {
             {/* Breakdown by Reason + Top Drivers */}
             <div className="rounded-2xl border border-brand-border bg-white p-5 shadow-sm space-y-5">
               <div>
-                <h2 className="text-base font-extrabold text-brand-ink flex items-center gap-2">
+                <h2 className="text-lg font-extrabold text-brand-ink flex items-center gap-2">
                   <TrendingDown className="h-5 w-5 text-red-600" />
                   Rincian Kerugian per Penyebab
                 </h2>
                 <div className="mt-3 space-y-3">
                   {report.by_reason.map((item) => (
                     <div key={item.reason} className="space-y-1">
-                      <div className="flex justify-between text-xs font-bold">
+                      <div className="flex justify-between text-sm font-bold">
                         <span className="text-brand-ink">
                           {WASTE_REASON_LABELS[item.reason]} ({item.incidents_count}x)
                         </span>
@@ -173,18 +180,18 @@ export default function FoodWasteReportPage() {
               </div>
 
               <div className="border-t border-brand-border pt-4">
-                <h3 className="text-sm font-extrabold text-brand-ink">
+                <h3 className="text-base font-extrabold text-brand-ink">
                   Top Bahan Penyumbang Kerugian
                 </h3>
                 <div className="mt-2 space-y-2">
                   {report.top_drivers.map((d) => (
                     <div
                       key={d.ingredient_id}
-                      className="flex items-center justify-between rounded-xl border border-brand-border bg-brand-bg/60 px-3.5 py-2.5 text-sm"
+                      className="flex items-center justify-between rounded-xl border border-brand-border bg-brand-bg/60 px-3.5 py-2.5 text-base"
                     >
                       <div>
                         <p className="font-bold text-brand-ink">{d.ingredient_name}</p>
-                        <p className="text-xs text-brand-muted">
+                        <p className="text-sm text-brand-muted">
                           Terbuang {d.total_quantity_wasted} {d.unit} ({d.incidents_count} kejadian)
                         </p>
                       </div>
@@ -200,7 +207,7 @@ export default function FoodWasteReportPage() {
             {/* Owner Recommendations & Expiring Risk */}
             <div className="space-y-5">
               <div className="rounded-2xl border border-brand bg-white p-5 shadow-sm">
-                <h2 className="text-base font-extrabold text-brand-ink flex items-center gap-2">
+                <h2 className="text-lg font-extrabold text-brand-ink flex items-center gap-2">
                   <Lightbulb className="h-5 w-5 text-brand-dark" />
                   Rekomendasi Penyesuaian Pembelian Minggu Berikutnya
                 </h2>
@@ -208,7 +215,7 @@ export default function FoodWasteReportPage() {
                   {report.recommendations.map((rec) => (
                     <li
                       key={rec.ingredient_id}
-                      className="rounded-xl border border-brand/50 bg-brand/15 p-3 text-xs font-semibold text-brand-ink leading-relaxed"
+                      className="rounded-xl border border-brand/50 bg-brand/15 p-3 text-sm font-semibold text-brand-ink leading-relaxed"
                     >
                       {rec.action_text}
                     </li>
@@ -217,29 +224,61 @@ export default function FoodWasteReportPage() {
               </div>
 
               {report.expiring_soon.length > 0 && (
-                <div className="rounded-2xl border border-amber-300 bg-amber-50/70 p-5 shadow-sm">
-                  <h2 className="text-base font-extrabold text-amber-950 flex items-center gap-2">
-                    <AlertTriangle className="h-5 w-5 text-amber-600" />
-                    Peringatan Dini Bahan Hampir Kedaluwarsa
-                  </h2>
+                <div className="rounded-2xl border border-brand-border bg-white p-5 shadow-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-lg font-extrabold text-brand-ink flex items-center gap-2">
+                      <AlertTriangle className="h-5 w-5 text-red-600" />
+                      Peringatan Dini Bahan Hampir Kedaluwarsa (Urut Terdekat)
+                    </h2>
+                    <div className="flex items-center gap-1.5 text-xs font-black">
+                      <span className="rounded-full bg-red-600 px-2.5 py-0.5 text-white">
+                        Merah &le;3h ({report.summary.expiring_red_count})
+                      </span>
+                      <span className="rounded-full bg-amber-400 px-2.5 py-0.5 text-amber-950">
+                        Kuning 4–7h ({report.summary.expiring_yellow_count})
+                      </span>
+                    </div>
+                  </div>
                   <div className="mt-3 space-y-2">
-                    {report.expiring_soon.map((e) => (
-                      <div
-                        key={e.id}
-                        className="flex items-center justify-between rounded-xl bg-white px-3.5 py-2.5 text-xs border border-amber-200"
-                      >
-                        <div>
-                          <p className="font-extrabold text-brand-ink">{e.name}</p>
-                          <p className="text-brand-muted">
-                            Stok {e.current_stock} {e.unit} · Exp {formatDateShort(e.nearest_expiry_date)} (
-                            {e.days_left <= 0 ? 'KEDALUWARSA' : `${e.days_left} hari lagi`})
-                          </p>
+                    {report.expiring_soon.map((e) => {
+                      const isRed = e.expiry_level === 'RED' || e.days_left <= 3;
+                      return (
+                        <div
+                          key={e.id}
+                          className={`flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm border-2 ${
+                            isRed
+                              ? 'border-red-400 bg-red-50'
+                              : 'border-amber-300 bg-amber-50'
+                          }`}
+                        >
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <span
+                                className={`rounded-md px-2 py-0.5 text-xs font-black ${
+                                  isRed
+                                    ? 'bg-red-600 text-white'
+                                    : 'bg-amber-400 text-amber-950'
+                                }`}
+                              >
+                                {e.days_left <= 0 ? 'HARI INI' : `${e.days_left} hari lagi`}
+                              </span>
+                              <p className="font-extrabold text-brand-ink">{e.name}</p>
+                            </div>
+                            <p className="mt-0.5 text-brand-muted">
+                              Stok {e.current_stock} {e.unit} · Exp{' '}
+                              {formatDateShort(e.nearest_expiry_date)}
+                            </p>
+                          </div>
+                          <span
+                            className={`font-black ${
+                              isRed ? 'text-red-700' : 'text-amber-800'
+                            }`}
+                          >
+                            Risiko {formatRupiah(e.potential_loss)}
+                          </span>
                         </div>
-                        <span className="font-black text-amber-800">
-                          Risiko {formatRupiah(e.potential_loss)}
-                        </span>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -251,11 +290,11 @@ export default function FoodWasteReportPage() {
       {/* Waste Log Table */}
       <div className="rounded-2xl border border-brand-border bg-white shadow-sm overflow-hidden">
         <div className="border-b border-brand-border px-5 py-3.5">
-          <h2 className="text-base font-extrabold text-brand-ink">Riwayat Pencatatan Pemborosan</h2>
+          <h2 className="text-lg font-extrabold text-brand-ink">Riwayat Pencatatan Pemborosan</h2>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-brand-bg text-xs uppercase text-brand-muted border-b border-brand-border">
+          <table className="w-full text-left text-base">
+            <thead className="bg-brand-bg text-sm uppercase text-brand-muted border-b border-brand-border">
               <tr>
                 <th className="px-4 py-3 font-extrabold">Tanggal</th>
                 <th className="px-4 py-3 font-extrabold">Bahan</th>
@@ -269,13 +308,13 @@ export default function FoodWasteReportPage() {
             <tbody className="divide-y divide-brand-border">
               {logs.map((log) => (
                 <tr key={log.id} className="hover:bg-brand-bg/40">
-                  <td className="px-4 py-3 text-xs font-semibold text-brand-muted whitespace-nowrap">
+                  <td className="px-4 py-3 text-sm font-semibold text-brand-muted whitespace-nowrap">
                     {formatDateShort(log.recorded_at)}
                   </td>
                   <td className="px-4 py-3 font-bold text-brand-ink">
                     <div>{log.ingredient_name}</div>
                     {log.menu_name && (
-                      <span className="inline-block mt-0.5 rounded bg-brand/25 px-1.5 py-0.5 text-[10px] font-extrabold text-brand-ink">
+                      <span className="inline-block mt-0.5 rounded bg-brand/25 px-1.5 py-0.5 text-[11px] font-extrabold text-brand-ink">
                         Menu: {log.menu_name}
                       </span>
                     )}
@@ -284,17 +323,17 @@ export default function FoodWasteReportPage() {
                     {log.quantity_wasted} {log.unit}
                   </td>
                   <td className="px-4 py-3">
-                    <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-extrabold text-red-800">
+                    <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-sm font-extrabold text-red-800">
                       {WASTE_REASON_LABELS[log.reason]}
                     </span>
                   </td>
                   <td className="px-4 py-3 font-black text-red-700 tabular-nums">
                     {formatRupiah(log.estimated_loss_amount)}
                   </td>
-                  <td className="px-4 py-3 text-xs font-semibold text-brand-muted">
+                  <td className="px-4 py-3 text-sm font-semibold text-brand-muted">
                     {log.recorded_by}
                   </td>
-                  <td className="px-4 py-3 text-xs text-brand-muted">{log.notes || '-'}</td>
+                  <td className="px-4 py-3 text-sm text-brand-muted">{log.notes || '-'}</td>
                 </tr>
               ))}
             </tbody>

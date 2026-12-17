@@ -24,7 +24,7 @@ export function StationFilterBar({
             key={st.code}
             type="button"
             onClick={() => onSelect(st.code)}
-            className={`min-h-[42px] rounded-xl px-4 py-2 text-sm font-bold transition-colors ${
+            className={`min-h-[42px] rounded-xl px-4 py-2 text-base font-bold transition-colors ${
               active
                 ? 'bg-brand text-brand-ink shadow-sm ring-2 ring-brand-dark/30'
                 : dark

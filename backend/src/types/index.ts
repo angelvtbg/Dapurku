@@ -34,6 +34,8 @@ export type StockMovementType =
   | 'PO_RECEIVED'
   | 'MANUAL_ADJUST';
 
+export type ExpiryAlertLevel = 'EXPIRED' | 'RED' | 'YELLOW' | 'OK';
+
 export interface AuthUser {
   id: string;
   username: string;
@@ -63,6 +65,8 @@ export interface MenuIngredientDTO {
   unit_cost: number;
   is_low_stock: boolean;
   is_removable: boolean;
+  days_to_expiry?: number | null;
+  expiry_level?: ExpiryAlertLevel;
 }
 
 export interface MenuRecord {
@@ -137,6 +141,7 @@ export interface RealtimeEventPayload {
     | 'purchase_order.draft_created'
     | 'analytics.bottleneck_detected'
     | 'waste.recorded'
+    | 'settings.updated'
     | 'system.connected';
   timestamp: string;
   data: unknown;
